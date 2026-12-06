@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Controle Financeiro</title>
+  <meta name="description" content="Controle financeiro pessoal e da casa." />
+  <meta name="theme-color" content="#2455C3" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Controle" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="preload" href="/fonts/figtree-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/bricolage-grotesque-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <script>
+    // Tema antes da primeira pintura (sem piscar): escolha guardada, senão o do sistema.
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('cf.theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+      document.documentElement.style.background = t === 'dark' ? '#0E1117' : '#F3F4F7';
+    })();
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+  <noscript>Ative o JavaScript para usar o Controle Financeiro.</noscript>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

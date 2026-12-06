@@ -1,0 +1,100 @@
+import { useState } from 'preact/hooks';
+import { goTab, loadError, profile, ready, saveSettings, setTheme, settings, SOON_TABS, tab, TABS, theme, toast, type Tab } from './state';
+import { applyUpdate, canInstall, install, isIos, isStandalone, needRefresh } from './pwa';
+import { Toasts } from './components/Toasts';
+import { ConfirmHost } from './components/Confirm';
+import { Modal } from './components/Modal';
+import { Soon } from './components/Soon';
+import { Dashboard } from './screens/Dashboard';
+import { Categories } from './screens/Categories';
+import { Accounts } from './screens/Accounts';
+import { Periods } from './screens/Periods';
+import { Export } from './screens/Export';
+import { t } from '../i18n/pt-BR';
+
+const SOON_TEXT: Partial<Record<Tab, string>> = { planning: t.soon.planning, compare: t.soon.compare, reconcile: t.soon.reconcile, common: t.soon.common };
+
+function Screen({ which }: { which: Tab }) {
+  switch (which) {
+    case 'dashboard': return <Dashboard />;
+    case 'categories': return <Categories />;
+    case 'accounts': return <Accounts />;
+    case 'periods': return <Periods />;
+    case 'export': return <Export />;
+    default: return <Soon text={SOON_TEXT[which]!} />;
+  }
+}
+
+function Tabs() {
+  const onKey = (e: KeyboardEvent) => {
+    const i = TABS.indexOf(tab.value);
+    const next = e.key === 'ArrowRight' ? TABS[(i + 1) % TABS.length] : e.key === 'ArrowLeft' ? TABS[(i - 1 + TABS.length) % TABS.length]
+      : e.key === 'Home' ? TABS[0] : e.key === 'End' ? TABS[TABS.length - 1] : null;
+    if (!next) return;
+    e.preventDefault(); goTab(next);
+    document.getElementById(`tab-${next}`)?.focus();
+  };
+  return (
+    <nav class="tabs" role="tablist" aria-label="Seções" onKeyDown={onKey}>
+      {TABS.map(k => (
+        <button key={k} id={`tab-${k}`} type="button" role="tab" class="tab" aria-selected={tab.value === k} aria-controls="painel"
+          tabIndex={tab.value === k ? 0 : -1} onClick={() => goTab(k)}>
+          {t.tabs[k]}{SOON_TABS[k] && <span class="soon">fase {SOON_TABS[k]}</span>}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+function TopBar() {
+  const [iosHelp, setIosHelp] = useState(false);
+  const dark = theme.value === 'dark';
+  const showIos = !canInstall.value && isIos() && !isStandalone();
+  return (
+    <header class="top">
+      <div class="brand">
+        <img src={`${import.meta.env.BASE_URL}icons/favicon.svg`} alt="" width={28} height={28} />
+        <div style={{ minWidth: 0 }}>
+          <h1>{t.app.name}</h1>
+          <div class="who" data-testid="who">{t.app.myData}{profile.value.display_name ? ` · ${profile.value.display_name}` : ''}</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="btn sm" aria-describedby="ns-soon" onClick={() => toast(t.top.newStatementSoon)}>{t.top.newStatement}</button>
+        <span id="ns-soon" class="sr-only">{t.top.newStatementSoon}</span>
+        {canInstall.value && <button type="button" class="btn sm" onClick={install}>{t.top.install}</button>}
+        {showIos && <button type="button" class="btn sm" onClick={() => setIosHelp(true)}>{t.top.install}</button>}
+        <button type="button" class="btn icon" data-testid="theme-toggle" aria-label={dark ? t.top.themeLight : t.top.themeDark} title={dark ? t.top.themeLight : t.top.themeDark}
+          onClick={() => setTheme(dark ? 'light' : 'dark')}>{dark ? '☀' : '☾'}</button>
+      </div>
+      {iosHelp && <Modal title={t.pwa.iosTitle} onClose={() => setIosHelp(false)} footer={<button type="button" class="btn primary" onClick={() => setIosHelp(false)}>{t.common.ok}</button>}>
+        <p style={{ margin: 0 }}>{t.pwa.iosSteps}</p>
+      </Modal>}
+    </header>
+  );
+}
+
+export function App() {
+  if (loadError.value) return <main><p class="card err" role="alert">{loadError.value}</p></main>;
+  if (!ready.value) return <main aria-busy="true"><p class="muted">…</p></main>;
+  return (
+    <>
+      <TopBar />
+      {needRefresh.value && (
+        <div class="banner" role="status"><span>{t.pwa.update}</span><button type="button" class="btn sm primary" onClick={applyUpdate}>{t.pwa.reload}</button></div>
+      )}
+      {!settings.value.onboarded && (
+        <div class="banner" role="note"><span>{t.pwa.deviceNotice}</span>
+          <button type="button" class="btn sm" onClick={() => saveSettings({ ...settings.value, onboarded: true })}>{t.common.ok}</button></div>
+      )}
+      <Tabs />
+      <main>
+        <div id="painel" role="tabpanel" aria-labelledby={`tab-${tab.value}`}>
+          <Screen which={tab.value} />
+        </div>
+      </main>
+      <Toasts />
+      <ConfirmHost />
+    </>
+  );
+}

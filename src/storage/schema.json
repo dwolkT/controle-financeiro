@@ -1,0 +1,1581 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://controle-financeiro.local/schema/v1.json",
+  "title": "Controle Financeiro — arquivos de dados v1 (1.1)",
+  "description": "Um arquivo de dados é um envelope com 'kind' (transactions | investments | categories | accounts | invoices | budgets | plans | periods | household). Valide o arquivo inteiro contra este schema; o campo 'kind' escolhe a definição. As regras entre registros (referências, somas) estão em validate.py.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/TransactionsFile"
+    },
+    {
+      "$ref": "#/$defs/InvestmentsFile"
+    },
+    {
+      "$ref": "#/$defs/CategoriesFile"
+    },
+    {
+      "$ref": "#/$defs/AccountsFile"
+    },
+    {
+      "$ref": "#/$defs/InvoicesFile"
+    },
+    {
+      "$ref": "#/$defs/BudgetsFile"
+    },
+    {
+      "$ref": "#/$defs/PlansFile"
+    },
+    {
+      "$ref": "#/$defs/PeriodsFile"
+    },
+    {
+      "$ref": "#/$defs/HouseholdFile"
+    }
+  ],
+  "$defs": {
+    "Id": {
+      "type": "string",
+      "pattern": "^[a-z]{2,5}_[A-Za-z0-9_-]{4,40}$",
+      "description": "Identificador estável com prefixo do tipo (usr_, hh_, acc_, cat_, tx_, inv_, mov_, ivc_, bud_, plan_, pit_, bat_). Em usr_, use o 'oid' da conta Microsoft. Após o prefixo vai um UUIDv7/ULID — ou, em usr_, o identificador do login (ex.: UUID da conta). Nunca muda, mesmo que descrição, data ou valor sejam editados. Categorias do sistema usam ids fixos (ex.: cat_sys_casa)."
+    },
+    "Money": {
+      "type": "integer",
+      "description": "Valor em centavos (unidade menor da moeda), inteiro com sinal. Nunca use ponto flutuante para dinheiro."
+    },
+    "Decimal": {
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]{1,12})?$",
+      "description": "Número decimal como texto, com ponto (ex.: '0.00512345'). Para quantidades e preços unitários, onde a precisão importa (cripto, cotas)."
+    },
+    "Currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "Código ISO 4217. Padrão: BRL."
+    },
+    "Date": {
+      "type": "string",
+      "format": "date",
+      "description": "AAAA-MM-DD, sem fuso."
+    },
+    "Timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 em UTC."
+    },
+    "PeriodKey": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+      "description": "Mês-base AAAA-MM (o mês em que o período termina)."
+    },
+    "Visibility": {
+      "enum": [
+        "private",
+        "household"
+      ],
+      "description": "private = só o dono vê; household = entra nos arquivos compartilhados com a casa."
+    },
+    "Envelope": {
+      "type": "object",
+      "required": [
+        "kind",
+        "schema_version",
+        "exported_at",
+        "owner"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "transactions",
+            "investments",
+            "categories",
+            "accounts",
+            "invoices",
+            "budgets",
+            "plans",
+            "periods",
+            "household"
+          ]
+        },
+        "schema_version": {
+          "type": "string",
+          "pattern": "^1\\.[0-9]+\\.[0-9]+$",
+          "description": "SemVer. Mudança de MAJOR quebra a leitura; MINOR só adiciona campos opcionais."
+        },
+        "exported_at": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "generator": {
+          "type": "object",
+          "properties": {
+            "app": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "owner": {
+          "type": "object",
+          "required": [
+            "user_id",
+            "display_name"
+          ],
+          "properties": {
+            "user_id": {
+              "$ref": "#/$defs/Id",
+              "description": "Id do usuário logado (usr_ + id do login). Um usuário tem várias contas (corrente, cartão, investimento); cada conta aponta para ele em owner_user_id."
+            },
+            "display_name": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "household_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "default_currency": {
+          "$ref": "#/$defs/Currency",
+          "default": "BRL"
+        },
+        "scope": {
+          "enum": [
+            "all",
+            "household_only"
+          ],
+          "default": "all",
+          "description": "household_only = cópia filtrada gravada na pasta compartilhada: só itens com visibility = household (e, em investimentos, o resumo 'summary'). É sempre gerada pelo app a partir do arquivo privado (scope = all) e é sempre mode = snapshot."
+        },
+        "mode": {
+          "enum": [
+            "snapshot",
+            "delta"
+          ],
+          "default": "snapshot",
+          "description": "snapshot = estado completo; delta = só o que mudou desde 'since'."
+        },
+        "since": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "range": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "$ref": "#/$defs/Date"
+            },
+            "to": {
+              "$ref": "#/$defs/Date"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Janela de datas, quando o arquivo é parcial. Arquivos de transações são particionados por mês civil de posted_date (from = dia 1, to = último dia), não por mês-base."
+        }
+      }
+    },
+    "Audit": {
+      "type": "object",
+      "properties": {
+        "created_at": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "updated_at": {
+          "$ref": "#/$defs/Timestamp"
+        },
+        "deleted_at": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Exclusão lógica: permite que a exclusão chegue a outro dispositivo/usuário na mescla."
+        },
+        "updated_by_user_id": {
+          "$ref": "#/$defs/Id",
+          "description": "Quem fez a última alteração. Obrigatório na prática em arquivos da casa (plans, categorias household), que mais de uma pessoa edita."
+        }
+      }
+    },
+    "TransactionsFile": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Envelope"
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "transactions"
+          ],
+          "properties": {
+            "kind": {
+              "const": "transactions"
+            },
+            "transactions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Transaction"
+              }
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "Transaction": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Audit"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "id",
+        "account_id",
+        "posted_date",
+        "description",
+        "amount_minor",
+        "status",
+        "category_id"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "owner_user_id": {
+          "$ref": "#/$defs/Id",
+          "description": "Só em arquivos consolidados da casa; no arquivo individual vale owner do envelope."
+        },
+        "account_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "posted_date": {
+          "$ref": "#/$defs/Date",
+          "description": "Data usada para o mês-base. Em fatura de cartão: data de cobrança/vencimento (regra de >40 dias do app)."
+        },
+        "purchase_date": {
+          "$ref": "#/$defs/Date",
+          "description": "Data original da compra, quando diferente de posted_date."
+        },
+        "period_override": {
+          "$ref": "#/$defs/PeriodKey",
+          "description": "Força o lançamento num mês-base específico. Normalmente ausente: o mês-base é derivado de posted_date e do calendário de períodos do dono."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description_raw": {
+          "type": "string",
+          "description": "Texto original do extrato, sem edição."
+        },
+        "amount_minor": {
+          "$ref": "#/$defs/Money",
+          "description": "Negativo = saiu da conta; positivo = entrou. Em conta de cartão: compra negativa, estorno positivo. Em categoria de investimento: aporte negativo, resgate positivo."
+        },
+        "currency": {
+          "$ref": "#/$defs/Currency"
+        },
+        "status": {
+          "enum": [
+            "planned",
+            "posted"
+          ],
+          "description": "planned = previsto; posted = realizado."
+        },
+        "category_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "subcategory_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "shared": {
+          "type": "object",
+          "description": "Despesa comum (dividida com a casa).",
+          "required": [
+            "is_shared"
+          ],
+          "properties": {
+            "is_shared": {
+              "type": "boolean"
+            },
+            "source": {
+              "enum": [
+                "rule",
+                "manual"
+              ],
+              "description": "rule = veio da regra da categoria; manual = marcado/desmarcado pelo usuário (prevalece sobre a regra)."
+            },
+            "owner_share_pct": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "Parte do dono neste lançamento; ausente = usa o padrão da projeção."
+            }
+          },
+          "additionalProperties": false
+        },
+        "installment": {
+          "type": "object",
+          "required": [
+            "number",
+            "total"
+          ],
+          "properties": {
+            "number": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "invoice_id": {
+          "$ref": "#/$defs/Id",
+          "description": "Fatura de cartão a que o lançamento pertence (invoices). Em lançamentos de conta de cartão, aponta para a fatura; a lista de lançamentos da fatura é sempre derivada daqui."
+        },
+        "linked_transaction_id": {
+          "$ref": "#/$defs/Id",
+          "description": "Par vinculado entre lançamentos de caixa (ex.: pagamento de fatura ↔ lançamento do banco). Para movimento de investimento use linked_movement_id."
+        },
+        "excluded": {
+          "type": "boolean",
+          "default": false,
+          "description": "Fora de todos os totais (ex.: duplicado, transferência entre contas próprias)."
+        },
+        "visibility": {
+          "$ref": "#/$defs/Visibility",
+          "default": "private",
+          "description": "private = só o dono vê; household = vai para a cópia da pasta compartilhada. Obrigatoriamente household quando shared.is_shared = true ou quando a conta é conjunta (co_owner_user_ids)."
+        },
+        "notes": {
+          "type": "string"
+        },
+        "import": {
+          "type": "object",
+          "properties": {
+            "batch_id": {
+              "$ref": "#/$defs/Id"
+            },
+            "source_file": {
+              "type": "string"
+            },
+            "content_hash": {
+              "type": "string",
+              "description": "Hash de data|descrição|valor|conta; usado só para detectar duplicidade na importação, nunca como id."
+            }
+          },
+          "additionalProperties": false
+        },
+        "linked_movement_id": {
+          "$ref": "#/$defs/Id",
+          "description": "Movimento de investimento (mov_) correspondente a este aporte/resgate. Novo na 1.1."
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvestmentsFile": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Envelope"
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "positions",
+            "movements"
+          ],
+          "properties": {
+            "kind": {
+              "const": "investments"
+            },
+            "positions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Position"
+              }
+            },
+            "movements": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Movement"
+              }
+            },
+            "publication": {
+              "$ref": "#/$defs/Publication"
+            },
+            "summary": {
+              "$ref": "#/$defs/InvestmentSummary"
+            },
+            "history": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/InvestmentSnapshot"
+              },
+              "description": "Fotos mensais do patrimônio (arquivo privado). Fonte de summary.history."
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "Position": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Audit"
+        }
+      ],
+      "type": "object",
+      "description": "Um ativo/produto numa conta de investimento, com a posição na data 'as_of_date'.",
+      "required": [
+        "id",
+        "account_id",
+        "asset_class",
+        "name",
+        "as_of_date",
+        "market_value_minor"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "account_id": {
+          "$ref": "#/$defs/Id",
+          "description": "Conta com type = investment."
+        },
+        "asset_class": {
+          "enum": [
+            "pgbl",
+            "vgbl",
+            "renda_fixa",
+            "renda_variavel",
+            "fundo",
+            "cripto",
+            "tesouro",
+            "outro"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ticker": {
+          "type": "string"
+        },
+        "currency": {
+          "$ref": "#/$defs/Currency"
+        },
+        "as_of_date": {
+          "$ref": "#/$defs/Date"
+        },
+        "quantity": {
+          "$ref": "#/$defs/Decimal"
+        },
+        "unit_price": {
+          "$ref": "#/$defs/Decimal"
+        },
+        "market_value_minor": {
+          "$ref": "#/$defs/Money",
+          "minimum": 0
+        },
+        "cost_basis_minor": {
+          "$ref": "#/$defs/Money",
+          "minimum": 0
+        },
+        "maturity_date": {
+          "$ref": "#/$defs/Date"
+        },
+        "rate": {
+          "type": "string",
+          "description": "Texto livre da remuneração (ex.: 'CDI + 1%')."
+        },
+        "active": {
+          "type": "boolean",
+          "default": true
+        },
+        "visibility": {
+          "$ref": "#/$defs/Visibility",
+          "default": "private"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "Movement": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Audit"
+        }
+      ],
+      "type": "object",
+      "description": "Movimento na carteira. Sinal do ponto de vista do investimento: aporte e rendimento positivos; resgate, taxa e imposto negativos (o inverso do lançamento de caixa vinculado). A visibilidade do movimento é a da posição (position_id): só entra em arquivo household_only se a posição for household.",
+      "required": [
+        "id",
+        "position_id",
+        "type",
+        "date",
+        "amount_minor"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "position_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "type": {
+          "enum": [
+            "aporte",
+            "resgate",
+            "rendimento",
+            "dividendo",
+            "taxa",
+            "imposto",
+            "transferencia_entre_ativos"
+          ]
+        },
+        "date": {
+          "$ref": "#/$defs/Date"
+        },
+        "amount_minor": {
+          "$ref": "#/$defs/Money"
+        },
+        "quantity": {
+          "$ref": "#/$defs/Decimal"
+        },
+        "unit_price": {
+          "$ref": "#/$defs/Decimal"
+        },
+        "linked_transaction_id": {
+          "$ref": "#/$defs/Id",
+          "description": "Lançamento de caixa correspondente (aporte/resgate). O lançamento é a fonte de verdade do fluxo de caixa; o movimento só detalha a carteira — nunca some os dois."
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "CategoriesFile": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Envelope"
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "categories"
+          ],
+          "properties": {
+            "kind": {
+              "const": "categories"
+            },
+            "categories": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Category"
+              }
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "Category": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Audit"
+        }
+      ],
+      "type": "object",
+      "description": "Categoria (parent_id nulo) ou subcategoria (parent_id = id da categoria). Só dois níveis.",
+      "required": [
+        "id",
+        "key",
+        "name",
+        "parent_id"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$",
+          "description": "Slug estável e sem acento (ex.: 'casa', 'pagto_cartao_credito'). É o que permite casar categorias entre pessoas diferentes."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parent_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "enum": [
+            "income",
+            "expense",
+            "investment",
+            "transfer"
+          ],
+          "description": "Obrigatório na categoria; a subcategoria herda. Substitui a dedução por sinal dos valores que o app faz hoje."
+        },
+        "scope": {
+          "enum": [
+            "system",
+            "household",
+            "user"
+          ],
+          "default": "user",
+          "description": "system = lista padrão do app (ids fixos); household = compartilhada pela casa; user = só do dono."
+        },
+        "sort_order": {
+          "type": "integer"
+        },
+        "active": {
+          "type": "boolean",
+          "default": true
+        },
+        "shared_by_default": {
+          "type": "boolean",
+          "default": false,
+          "description": "Regra de despesa comum: lançamentos dessa (sub)categoria entram como despesa comum, salvo marcação manual."
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true,
+          "description": "Outros nomes já usados (ajuda a mapear arquivos de terceiros)."
+        }
+      },
+      "if": {
+        "properties": {
+          "parent_id": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "kind"
+        ]
+      },
+      "unevaluatedProperties": false
+    },
+    "AccountsFile": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Envelope"
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "accounts"
+          ],
+          "properties": {
+            "kind": {
+              "const": "accounts"
+            },
+            "accounts": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Account"
+              }
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "Account": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Audit"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "type",
+        "owner_user_id"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Nome de exibição (ex.: 'Itaú Latam')."
+        },
+        "type": {
+          "enum": [
+            "checking",
+            "savings",
+            "credit_card",
+            "investment",
+            "cash",
+            "wallet"
+          ]
+        },
+        "institution": {
+          "type": "string"
+        },
+        "owner_user_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "currency": {
+          "$ref": "#/$defs/Currency"
+        },
+        "last4": {
+          "type": "string",
+          "pattern": "^[0-9]{4}$"
+        },
+        "credit_card": {
+          "type": "object",
+          "properties": {
+            "closing_day": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 31
+            },
+            "due_day": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 31
+            },
+            "settlement_account_id": {
+              "$ref": "#/$defs/Id",
+              "description": "Conta corrente que paga a fatura (usada na conciliação)."
+            },
+            "brand": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "opening_balance_minor": {
+          "$ref": "#/$defs/Money"
+        },
+        "opening_balance_date": {
+          "$ref": "#/$defs/Date"
+        },
+        "active": {
+          "type": "boolean",
+          "default": true
+        },
+        "visibility": {
+          "$ref": "#/$defs/Visibility",
+          "default": "private",
+          "description": "Conta conjunta (com co_owner_user_ids) é obrigatoriamente household."
+        },
+        "co_owner_user_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "uniqueItems": true,
+          "description": "Outros usuários com acesso à conta (conta conjunta). owner_user_id continua sendo o dono principal."
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvoicesFile": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Envelope"
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "invoices"
+          ],
+          "properties": {
+            "kind": {
+              "const": "invoices"
+            },
+            "invoices": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Invoice"
+              }
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "BudgetsFile": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Envelope"
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "budgets"
+          ],
+          "properties": {
+            "kind": {
+              "const": "budgets"
+            },
+            "budgets": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Budget"
+              }
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "PlansFile": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Envelope"
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "plans"
+          ],
+          "properties": {
+            "kind": {
+              "const": "plans"
+            },
+            "plans": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Plan"
+              }
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "PeriodsFile": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Envelope"
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "calendar"
+          ],
+          "properties": {
+            "kind": {
+              "const": "periods"
+            },
+            "calendar": {
+              "$ref": "#/$defs/Calendar"
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "PositiveMoney": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Valor em centavos, sem sinal (≥ 0). O sentido (receita/despesa/investimento) vem do kind da categoria."
+    },
+    "Month": {
+      "type": "string",
+      "pattern": "^(0[1-9]|1[0-2])$",
+      "description": "Mês-base dentro do ano, '01'..'12' (o mês em que o período termina)."
+    },
+    "Invoice": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Audit"
+        }
+      ],
+      "type": "object",
+      "description": "Fatura de cartão de crédito. Valor positivo = quanto se deve ao cartão. Estado (aberta, conciliada, divergente) é DERIVADO do vínculo de pagamento e da diferença; não é gravado.",
+      "required": [
+        "id",
+        "account_id",
+        "due_date",
+        "total_minor"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "account_id": {
+          "$ref": "#/$defs/Id",
+          "description": "Conta com type = credit_card."
+        },
+        "settlement_account_id": {
+          "$ref": "#/$defs/Id",
+          "description": "Conta que pagou/paga a fatura; ausente = a da conta do cartão."
+        },
+        "due_date": {
+          "$ref": "#/$defs/Date",
+          "description": "Vencimento. O mês-base da fatura é o do vencimento, segundo o calendário do dono."
+        },
+        "closing_date": {
+          "$ref": "#/$defs/Date"
+        },
+        "total_minor": {
+          "$ref": "#/$defs/PositiveMoney",
+          "description": "Total efetivo. Regra: igual à soma de parts[].amount_minor, exceto se total_manual = true (valor corrigido à mão)."
+        },
+        "total_manual": {
+          "type": "boolean",
+          "default": false
+        },
+        "parts": {
+          "type": "array",
+          "description": "Importações parciais do mesmo cartão e vencimento; o total vai somando.",
+          "items": {
+            "type": "object",
+            "required": [
+              "amount_minor"
+            ],
+            "properties": {
+              "batch_id": {
+                "$ref": "#/$defs/Id"
+              },
+              "source_file": {
+                "type": "string"
+              },
+              "amount_minor": {
+                "$ref": "#/$defs/PositiveMoney"
+              },
+              "imported_at": {
+                "$ref": "#/$defs/Timestamp"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "payment": {
+          "type": "object",
+          "description": "Vínculo com o pagamento na conta corrente (conciliação manual).",
+          "required": [
+            "transaction_id"
+          ],
+          "properties": {
+            "transaction_id": {
+              "$ref": "#/$defs/Id"
+            },
+            "linked_at": {
+              "$ref": "#/$defs/Timestamp"
+            }
+          },
+          "additionalProperties": false
+        },
+        "notes": {
+          "type": "string"
+        },
+        "visibility": {
+          "$ref": "#/$defs/Visibility",
+          "default": "private"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "BudgetLine": {
+      "type": "object",
+      "description": "Valor orçado de uma categoria ou subcategoria. Chave natural: (category_id, subcategory_id) — única dentro do orçamento.",
+      "required": [
+        "category_id",
+        "monthly_minor"
+      ],
+      "properties": {
+        "category_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "subcategory_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "monthly_minor": {
+          "$ref": "#/$defs/PositiveMoney",
+          "description": "Valor mensal padrão."
+        },
+        "month_overrides": {
+          "type": "object",
+          "description": "Exceções por mês-base ('01'..'12'), ex.: escola maior em janeiro.",
+          "propertyNames": {
+            "$ref": "#/$defs/Month"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/PositiveMoney"
+          }
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Budget": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Audit"
+        }
+      ],
+      "type": "object",
+      "description": "Orçamento de um ano: quanto planejo receber, gastar e investir por categoria, mês a mês. É comparado com o realizado no Painel e no Comparativo. Um por ano e por dono (podem existir rascunhos).",
+      "required": [
+        "id",
+        "year",
+        "status",
+        "lines"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "year": {
+          "type": "integer",
+          "minimum": 2000,
+          "maximum": 2100,
+          "description": "Ano dos mês-base (AAAA-01 .. AAAA-12)."
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "active",
+            "archived"
+          ],
+          "description": "No máximo um 'active' por ano."
+        },
+        "derived_from": {
+          "type": "object",
+          "description": "Origem quando criado repetindo outro orçamento ('repetir o ano anterior').",
+          "properties": {
+            "budget_id": {
+              "$ref": "#/$defs/Id"
+            },
+            "year": {
+              "type": "integer"
+            },
+            "adjustment_pct": {
+              "type": "number",
+              "description": "Reajuste percentual aplicado a todas as linhas."
+            }
+          },
+          "additionalProperties": false
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BudgetLine"
+          }
+        },
+        "visibility": {
+          "$ref": "#/$defs/Visibility",
+          "default": "private"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "Share": {
+      "type": "object",
+      "required": [
+        "user_id",
+        "share_pct"
+      ],
+      "properties": {
+        "user_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "share_pct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "additionalProperties": false
+    },
+    "PlanItem": {
+      "type": "object",
+      "description": "Uma despesa comum projetada para o ano.",
+      "required": [
+        "id",
+        "label",
+        "monthly_minor"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "origin": {
+          "enum": [
+            "history",
+            "manual"
+          ],
+          "default": "history",
+          "description": "history = veio da média dos lançamentos marcados como despesa comum; manual = item acrescentado (ex.: aumento da escola)."
+        },
+        "category_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "subcategory_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "history_avg_minor": {
+          "$ref": "#/$defs/PositiveMoney",
+          "description": "Média mensal histórica usada como referência (soma de todos os participantes)."
+        },
+        "monthly_minor": {
+          "$ref": "#/$defs/PositiveMoney",
+          "description": "Valor mensal projetado usado nas contas (pode diferir da média, por reajuste ou edição)."
+        },
+        "edited": {
+          "type": "boolean",
+          "default": false,
+          "description": "true = valor ajustado à mão (não recalcula quando o reajuste geral muda)."
+        },
+        "month_overrides": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/Month"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/PositiveMoney"
+          }
+        },
+        "payer_user_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Id"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Quem paga direto esta conta; nulo = a definir."
+        },
+        "share_override": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Share"
+          },
+          "description": "Divisão própria deste item; ausente = usa a divisão do plano."
+        },
+        "notes": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Plan": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Audit"
+        }
+      ],
+      "type": "object",
+      "description": "Planejamento anual de despesas comuns de uma casa: soma os itens, divide entre os participantes e calcula quem deve Pix a quem. Totais, partes e acertos são DERIVADOS; não são gravados.",
+      "required": [
+        "id",
+        "household_id",
+        "year",
+        "status",
+        "participants",
+        "items"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "household_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "name": {
+          "type": "string",
+          "description": "Nome do cenário (ex.: 'Base', 'Escola dobra')."
+        },
+        "year": {
+          "type": "integer",
+          "minimum": 2000,
+          "maximum": 2100
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "active",
+            "archived"
+          ]
+        },
+        "basis": {
+          "type": "object",
+          "description": "Como a média histórica foi calculada.",
+          "properties": {
+            "method": {
+              "enum": [
+                "history_average"
+              ]
+            },
+            "months": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 36
+            },
+            "from": {
+              "$ref": "#/$defs/PeriodKey"
+            },
+            "to": {
+              "$ref": "#/$defs/PeriodKey"
+            },
+            "adjustment_pct": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "participants": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/Share"
+          },
+          "description": "Quem divide e em que proporção. As porcentagens somam 100 (verificado em validate.py)."
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PlanItem"
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "Calendar": {
+      "type": "object",
+      "description": "Calendário de mês-base do dono (o 'mês' financeiro). Ex.: regra dia 27 do mês anterior: o período 2026-07 vai de 27/06 a 26/07.",
+      "required": [
+        "rule"
+      ],
+      "properties": {
+        "rule": {
+          "type": "object",
+          "required": [
+            "start_day",
+            "start_in"
+          ],
+          "properties": {
+            "start_day": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 31
+            },
+            "start_in": {
+              "enum": [
+                "previous_month",
+                "same_month"
+              ],
+              "description": "previous_month = o período AAAA-MM começa no mês anterior (dia 27 do mês anterior); same_month = começa no próprio mês (dia 1 = mês civil)."
+            }
+          },
+          "additionalProperties": false
+        },
+        "overrides": {
+          "type": "array",
+          "description": "Exceções pontuais (feriado, salário adiantado).",
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "start",
+              "end"
+            ],
+            "properties": {
+              "key": {
+                "$ref": "#/$defs/PeriodKey"
+              },
+              "label": {
+                "type": "string"
+              },
+              "start": {
+                "$ref": "#/$defs/Date"
+              },
+              "end": {
+                "$ref": "#/$defs/Date"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "PublicationLevel": {
+      "enum": [
+        "none",
+        "total",
+        "by_class",
+        "detailed"
+      ],
+      "description": "none = nada; total = só o patrimônio total; by_class = total por asset_class; detailed = por classe + posições household detalhadas."
+    },
+    "ClassTotals": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "pgbl",
+          "vgbl",
+          "renda_fixa",
+          "renda_variavel",
+          "fundo",
+          "cripto",
+          "tesouro",
+          "outro"
+        ]
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/PositiveMoney"
+      },
+      "description": "Total por asset_class, em centavos."
+    },
+    "Publication": {
+      "type": "object",
+      "required": [
+        "level"
+      ],
+      "description": "Configuração de publicação dos investimentos. Só no arquivo privado (scope = all).",
+      "properties": {
+        "level": {
+          "$ref": "#/$defs/PublicationLevel"
+        },
+        "include_history": {
+          "type": "boolean",
+          "default": true,
+          "description": "Publica a evolução mensal do total."
+        }
+      },
+      "additionalProperties": false
+    },
+    "InvestmentSnapshot": {
+      "type": "object",
+      "required": [
+        "period",
+        "total_minor"
+      ],
+      "properties": {
+        "period": {
+          "$ref": "#/$defs/PeriodKey"
+        },
+        "total_minor": {
+          "$ref": "#/$defs/PositiveMoney"
+        },
+        "by_class": {
+          "$ref": "#/$defs/ClassTotals"
+        }
+      },
+      "additionalProperties": false
+    },
+    "InvestmentSummary": {
+      "type": "object",
+      "required": [
+        "level",
+        "as_of_date",
+        "total_minor"
+      ],
+      "description": "Resumo gerado pelo app para a cópia household_only. Soma TODAS as posições ativas do dono (inclusive privadas) sem expô-las. DERIVADO; não editar.",
+      "properties": {
+        "level": {
+          "enum": [
+            "total",
+            "by_class",
+            "detailed"
+          ]
+        },
+        "as_of_date": {
+          "$ref": "#/$defs/Date"
+        },
+        "total_minor": {
+          "$ref": "#/$defs/PositiveMoney"
+        },
+        "by_class": {
+          "$ref": "#/$defs/ClassTotals"
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InvestmentSnapshot"
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "level": {
+            "const": "total"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "by_class"
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "by_class"
+        ]
+      },
+      "additionalProperties": false
+    },
+    "HouseholdFile": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Envelope"
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "household"
+          ],
+          "properties": {
+            "kind": {
+              "const": "household"
+            },
+            "household": {
+              "$ref": "#/$defs/Household"
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "Household": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/Audit"
+        }
+      ],
+      "type": "object",
+      "description": "Cadastro da casa, na raiz da pasta compartilhada. Liga o login ao user_id. Não guarda senhas nem permissões: o acesso real é o compartilhamento da pasta no OneDrive.",
+      "required": [
+        "id",
+        "name",
+        "members"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "default_currency": {
+          "$ref": "#/$defs/Currency"
+        },
+        "members": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/Member"
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "Member": {
+      "type": "object",
+      "required": [
+        "user_id",
+        "display_name"
+      ],
+      "properties": {
+        "user_id": {
+          "$ref": "#/$defs/Id",
+          "description": "usr_ + oid da conta Microsoft (claim 'oid' do token)."
+        },
+        "display_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "default_share_pct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Parte padrão nas despesas comuns quando não há plano ativo. Soma 100 entre os membros."
+        },
+        "joined_at": {
+          "$ref": "#/$defs/Timestamp"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

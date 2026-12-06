@@ -1,0 +1,102 @@
+// Todos os textos da interface (seção 4: nenhum texto solto nos componentes).
+// Tom direto: verbos no imperativo nos botões; erros dizem o que houve e como resolver.
+
+export const t = {
+  app: { name: 'Controle Financeiro', myData: 'Meus dados' },
+  top: {
+    newStatement: '+ Novo extrato', newStatementSoon: 'A importação de extratos chega na fase 2.',
+    install: 'Instalar app', themeLight: 'Usar tema claro', themeDark: 'Usar tema escuro', whoseData: 'Dados de',
+  },
+  tabs: {
+    dashboard: 'Painel', planning: 'Planejamento', compare: 'Comparativo', reconcile: 'Conciliação', common: 'Despesas comuns',
+    categories: 'Categorias', accounts: 'Contas', periods: 'Períodos', export: 'Exportar',
+  },
+  soon: {
+    title: 'Em construção',
+    planning: 'O orçamento anual, com “Repetir ano anterior”, chega na fase 4.',
+    compare: 'O Comparativo entre períodos chega na fase 4.',
+    reconcile: 'Faturas e Conciliação chegam na fase 3, depois da importação de extratos.',
+    common: 'Despesas comuns, plano anual e acerto de Pix chegam na fase 5. A marcação “despesa comum” já funciona nos lançamentos.',
+  },
+  period: {
+    label: 'Período', month: 'Mês', year: 'Ano', current: 'Mês atual', prev: 'Período anterior', next: 'Próximo período',
+    range: (a: string, b: string) => `${a} a ${b}`,
+  },
+  kpi: { income: 'Receitas', expense: 'Despesas', invested: 'Investido', balance: 'Saldo', planned: 'Planejado', noBudget: 'sem orçamento', plannedIncluded: (n: number) => `inclui ${n} previsto${n > 1 ? 's' : ''}` },
+  breakdown: {
+    title: 'Por categoria', income: 'Receitas', expense: 'Despesas', investment: 'Investimentos', empty: 'Nada lançado neste período.',
+    planned: 'planejado', diff: 'diferença', over: 'acima do planejado', expand: 'Mostrar subcategorias', collapse: 'Ocultar subcategorias', plannedNote: '* inclui lançamentos previstos',
+  },
+  trend: { title: 'Tendência', income: 'Receitas', expense: 'Despesas', planned: 'previsto', loading: 'Carregando gráfico…' },
+  tx: {
+    title: 'Lançamentos', search: 'Buscar descrição', allCategories: 'Todas as categorias', allAccounts: 'Todas as contas',
+    onlyShared: 'Só despesas comuns', add: '+ Lançamento', date: 'Data', description: 'Descrição', category: 'Categoria',
+    subcategory: 'Subcategoria', account: 'Conta', amount: 'Valor', none: '—', planned: 'previsto', shared: 'despesa comum',
+    excluded: 'fora dos totais', showMore: (n: number) => `Mostrar mais ${n}`, count: (shown: number, total: number) => `${shown} de ${total}`,
+    empty: 'Nenhum lançamento neste período. Importe um extrato ou use “+ Lançamento”.',
+    emptyFilter: 'Nenhum lançamento com esses filtros. Limpe a busca ou os filtros.',
+    selectAll: 'Selecionar todos os lançamentos visíveis', select: (d: string) => `Selecionar ${d}`,
+    selected: (n: number) => `${n} selecionado${n > 1 ? 's' : ''}`, moveTo: 'Mover para conta…', move: 'Mover',
+    delete: 'Excluir', markShared: 'Marcar como comum', unmarkShared: 'Desmarcar comum', clearSel: 'Limpar seleção',
+    clearAll: 'Limpar todos os dados', sortBy: (c: string) => `Ordenar por ${c}`, edit: (d: string) => `Editar ${d}`,
+    deleted: (n: number) => `${n} lançamento${n > 1 ? 's' : ''} excluído${n > 1 ? 's' : ''}.`, moved: (n: number) => `${n} lançamento${n > 1 ? 's' : ''} movido${n > 1 ? 's' : ''}.`,
+    sharedSet: (n: number, v: boolean) => `${n} lançamento${n > 1 ? 's' : ''} ${v ? 'marcado' : 'desmarcado'}${n > 1 ? 's' : ''} como despesa comum.`,
+    confirmDelete: (n: number) => `Excluir ${n} lançamento${n > 1 ? 's' : ''}? Você pode desfazer logo em seguida.`,
+    confirmClearAll: 'Apagar todos os lançamentos, contas, categorias e configurações deste aparelho? Faça um backup antes (aba Exportar). Isso não pode ser desfeito.',
+    cleared: 'Todos os dados foram apagados.', noAccounts: 'Cadastre uma conta antes de lançar (aba Contas).',
+  },
+  form: {
+    newTx: 'Novo lançamento', editTx: 'Editar lançamento', out: 'Saída', in: 'Entrada', amount: 'Valor (R$)',
+    description: 'Descrição', date: 'Data', account: 'Conta', category: 'Categoria', subcategory: 'Subcategoria',
+    planned: 'Previsto (ainda não aconteceu)', shared: 'Despesa comum', sharedRule: 'segue a regra da categoria',
+    sharedYes: 'Sim', sharedNo: 'Não', sharedAuto: 'Pela regra', excluded: 'Deixar fora dos totais', notes: 'Observações',
+    periodOverride: 'Forçar período', save: 'Salvar', cancel: 'Cancelar', delete: 'Excluir', saved: 'Lançamento salvo.',
+    errDescription: 'Informe a descrição.', errAmount: 'Valor inválido. Use, por exemplo, 123,45.', errAccount: 'Escolha a conta.',
+  },
+  cat: {
+    title: 'Categorias', add: '+ Categoria', addSub: '+ Subcategoria', name: 'Nome', kind: 'Tipo', color: 'Cor',
+    parent: 'Subcategoria de', none: '— (é uma categoria principal)', shared: 'Despesa comum por padrão',
+    sharedInherit: 'Igual à categoria', kinds: { income: 'Receita', expense: 'Despesa', investment: 'Investimento', transfer: 'Transferência' },
+    edit: 'Editar categoria', new: 'Nova categoria', system: 'padrão', inUse: (n: number) => `${n} lançamento${n > 1 ? 's' : ''}`,
+    delete: 'Excluir', confirmDelete: (name: string, n: number) => n
+      ? `“${name}” tem ${n} lançamento${n > 1 ? 's' : ''}. Eles passam para “Outros”. Excluir mesmo assim?`
+      : `Excluir “${name}”?`,
+    errName: 'Informe o nome.', errDuplicate: 'Já existe uma categoria com esse nome neste nível.', saved: 'Categoria salva.',
+    hint: 'O tipo define se a categoria soma em Receitas, Despesas, Investimentos ou fica à parte (Transferências). Subcategorias herdam o tipo.',
+  },
+  acc: {
+    title: 'Contas', add: '+ Conta', name: 'Nome', type: 'Tipo', institution: 'Instituição', last4: 'Final do cartão',
+    owner: 'Dono', closing: 'Dia do fechamento', due: 'Dia do vencimento', settlement: 'Conta que paga a fatura',
+    types: { checking: 'Conta corrente', savings: 'Poupança', credit_card: 'Cartão de crédito', investment: 'Investimento', cash: 'Dinheiro', wallet: 'Carteira digital' },
+    new: 'Nova conta', edit: 'Editar conta', inactive: 'Inativa (não aparece para novos lançamentos)', saved: 'Conta salva.',
+    empty: 'Nenhuma conta ainda. Cadastre suas contas correntes, cartões e investimentos.', inUse: (n: number) => `${n} lançamento${n > 1 ? 's' : ''}`,
+    errName: 'Informe o nome.', errDay: 'Dia entre 1 e 31.', delete: 'Excluir',
+    confirmDelete: (name: string, n: number) => n ? `“${name}” tem ${n} lançamento${n > 1 ? 's' : ''}. Mova-os para outra conta antes de excluir.` : `Excluir “${name}”?`,
+    cantDelete: 'Mova os lançamentos para outra conta antes de excluir esta.', none: '—',
+  },
+  per: {
+    title: 'Períodos', rule: 'Regra do mês-base', startDay: 'Dia de início', startIn: 'Começa no', prevMonth: 'mês anterior', sameMonth: 'próprio mês',
+    example: (key: string, range: string) => `Exemplo: o período ${key} vai de ${range}.`, save: 'Salvar regra', saved: 'Regra salva.',
+    overrides: 'Exceções', overridesHint: 'Use quando um mês tem datas diferentes (ex.: salário adiantado). A exceção vale só para aquela chave.',
+    key: 'Período', label: 'Nome (opcional)', start: 'Início', end: 'Fim', add: 'Adicionar exceção', remove: 'Remover',
+    errRange: 'O fim precisa ser depois do início.', errOverlap: 'Essa exceção se sobrepõe a outra.', errKey: 'Já existe exceção para esse período.',
+    list: 'Próximos períodos',
+  },
+  exp: {
+    title: 'Exportar e dados', backup: 'Backup', backupHint: 'Seus dados ficam só neste aparelho. Baixe um backup com frequência e guarde em lugar seguro (por exemplo, no OneDrive).',
+    download: 'Baixar backup (.json)', restore: 'Restaurar backup…', restored: (n: number) => `Backup restaurado: ${n} registros.`,
+    confirmRestore: 'Restaurar substitui todos os dados deste aparelho pelos do backup. Continuar?',
+    profile: 'Seu nome', profileHint: 'Aparece nos arquivos exportados e, na fase 5, para a outra pessoa da casa.', saveName: 'Salvar nome',
+    storage: 'Armazenamento', persisted: 'O navegador vai manter os dados mesmo com pouco espaço.',
+    notPersisted: 'O navegador pode apagar os dados se faltar espaço ou se o app ficar muito tempo sem uso (comum no iPhone). Faça backups.',
+    soon: 'Exportar CSV, importar arquivo de outra pessoa, serviço de IA e sincronização com o OneDrive chegam nas próximas fases.',
+    version: (v: string) => `Versão ${v}`, nameSaved: 'Nome salvo.',
+  },
+  pwa: {
+    update: 'Nova versão instalada.', reload: 'Recarregar', offline: 'Pronto para usar sem internet.',
+    iosTitle: 'Instalar no iPhone ou iPad', iosSteps: 'No Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”.',
+    deviceNotice: 'Os dados ficam neste aparelho. Faça backup na aba Exportar.',
+  },
+  common: { close: 'Fechar', cancel: 'Cancelar', confirm: 'Confirmar', undo: 'Desfazer', ok: 'OK', save: 'Salvar', edit: 'Editar', yes: 'Sim', no: 'Não' },
+  err: { generic: 'Algo deu errado. Tente de novo.', load: 'Não foi possível abrir os dados deste aparelho. Feche outras abas do app e recarregue.' },
+} as const;

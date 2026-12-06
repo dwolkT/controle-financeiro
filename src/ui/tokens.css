@@ -1,0 +1,29 @@
+/* Tokens de design (seção 9 do prompt). Tema claro é o padrão; o escuro vale com <html data-theme="dark">. */
+:root {
+  color-scheme: light;
+  --bg: #F3F4F7; --surface: #FFFFFF; --surface-2: #F8F9FB;
+  --text: #161A22; --text-2: #485062; --text-3: #687083; --line: #E1E4EB;
+  --accent: #2455C3; --accent-ink: #FFFFFF; --accent-soft: #E6EDFB;
+  --income: #237A55; --expense: #B5392F; --invest: #9A6A12;
+  --income-soft: #E3F2EA; --expense-soft: #FBE8E6; --invest-soft: #F7EED9;
+  --focus: #2455C3; --shadow: 0 1px 2px rgba(22, 26, 34, .06), 0 4px 16px rgba(22, 26, 34, .06);
+  --overlay: rgba(14, 17, 23, .45);
+
+  --f-title: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif;
+  --f-text: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-num: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', monospace;
+
+  --r-1: 6px; --r-2: 10px; --r-3: 14px;
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px;
+  --touch: 40px;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0E1117; --surface: #161A22; --surface-2: #1B2029;
+  --text: #E7EAF0; --text-2: #B8BFCC; --text-3: #8A92A3; --line: #262C37;
+  --accent: #7DA2FF; --accent-ink: #0E1117; --accent-soft: #1E2A45;
+  --income: #5FCB9B; --expense: #F28B82; --invest: #E2B456;
+  --income-soft: #15291F; --expense-soft: #301A19; --invest-soft: #2C2412;
+  --focus: #7DA2FF; --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 16px rgba(0, 0, 0, .3);
+  --overlay: rgba(0, 0, 0, .6);
+}
