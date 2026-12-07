@@ -6,7 +6,7 @@ import { FALLBACK_CATEGORY } from './categories';
 import { fmtDayMonth } from './dates';
 import { normDesc } from './text';
 
-export interface Suggestion { category_id: Id; subcategory_id: Id | null; reason: string; source: 'history' | 'keyword' | 'alias' | 'fallback' }
+export interface Suggestion { category_id: Id; subcategory_id: Id | null; reason: string; source: 'history' | 'keyword' | 'issuer' | 'alias' | 'fallback' }
 export interface History { byDesc: Map<string, { category_id: Id; subcategory_id: Id | null; description: string; date: string }> }
 
 /** Índice descrição normalizada → última categoria usada (ignora "Outros" e excluídos). */
@@ -58,7 +58,13 @@ export const KEYWORDS: Rule[] = [
 
 const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ');
 
-export function suggestCategory(description: string, history: History, cats: Category[]): Suggestion {
+/** Categoria impressa pelo emissor (fatura do Itaú) → categoria padrão. DIVERSOS não diz nada. */
+export const ISSUER_MAP: Record<string, Id> = {
+  'ALIMENTAÇÃO': `${C}aliment`, 'SUPERMERCADO': `${C}aliment`, 'VESTUÁRIO': `${C}vestuario`, 'SAÚDE': `${C}saude`, 'EDUCAÇÃO': `${C}educacao`,
+  'VEÍCULOS': `${C}transporte`, 'POSTO': `${C}transporte`, 'TURISMO E ENTRETENIM': `${C}lazer`, 'HOBBY': `${C}lazer`, 'MORADIA': `${C}casa`,
+};
+
+export function suggestCategory(description: string, history: History, cats: Category[], issuerCategory?: string): Suggestion {
   const live = new Map(cats.filter(alive).map(c => [c.id, c]));
   const k = normDesc(description);
   const h = k ? history.byDesc.get(k) : undefined;
@@ -71,6 +77,8 @@ export function suggestCategory(description: string, history: History, cats: Cat
     const word = p.match(re)?.[0].trim() ?? '';
     return { category_id: cat, subcategory_id: sub && live.has(sub) ? sub : null, reason: `palavra-chave "${word}"`, source: 'keyword' };
   }
+  const ic = issuerCategory ? ISSUER_MAP[issuerCategory] : undefined;
+  if (ic && live.has(ic)) return { category_id: ic, subcategory_id: null, reason: `categoria do Itaú "${issuerCategory}"`, source: 'issuer' };
   for (const c of live.values()) for (const a of c.aliases ?? []) {
     const na = plain(a).trim();
     if (na && p.includes(na)) {

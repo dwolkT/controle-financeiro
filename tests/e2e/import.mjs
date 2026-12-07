@@ -83,6 +83,24 @@ async function run(width, theme) {
   ok((await dlg.getByTestId('review-summary').innerText()).includes('0 marcadas'), `${tag}: reimportar a mesma fatura: tudo desmarcado ("já existe")`);
   await dlg.getByRole('button', { name: 'Fechar' }).click();
 
+  // ---------- a mesma fatura em PDF (duas colunas) ----------
+  await open();
+  await page.getByTestId('import-file').setInputFiles(path.join(FIX, 'fatura-cartao.pdf'));
+  await dlg.getByTestId('import-files').getByText('fatura-cartao.pdf').waitFor({ timeout: 20000 });
+  ok(await dlg.getByLabel('É fatura de cartão').isChecked(), `${tag}: PDF reconhecido como fatura de cartão`);
+  ok(await dlg.getByLabel('Vencimento da fatura').inputValue() === '2026-08-06', `${tag}: PDF: vencimento lido`);
+  ok(await dlg.getByLabel('Conta de destino').evaluate(s => s.selectedOptions[0].text.startsWith('Black')), `${tag}: PDF: cartão pelo final 1234`);
+  await dlg.getByRole('button', { name: 'Revisar' }).click();
+  await dlg.getByTestId('review-table').waitFor();
+  ok(await dlg.locator('[data-testid=review-table] tbody tr').count() === 94, `${tag}: PDF: 74 da fatura + 20 das próximas faturas`);
+  ok((await dlg.getByTestId('invoice-total').innerText()).includes('confere'), `${tag}: PDF: total confere com o impresso`);
+  ok(await dlg.locator('[data-testid=review-table] .tag.planned', { hasText: 'próxima fatura' }).count() === 20, `${tag}: PDF: parcelas futuras marcadas "previsto · próxima fatura"`);
+  ok((await dlg.getByTestId('review-summary').innerText()).includes('20 marcadas'), `${tag}: PDF depois do XLSX: só as 20 parcelas futuras entram`);
+  await page.screenshot({ path: path.join(SHOTS, `import-${tag}-pdf.png`) });
+  await dlg.getByRole('button', { name: 'Importar 20 lançamentos' }).click();
+  await dlg.waitFor({ state: 'hidden' });
+  await page.locator('.toast').first().waitFor({ state: 'detached', timeout: 15000 }).catch(() => {});
+
   // ---------- extrato da conta corrente (TXT) ----------
   await open();
   await dlg.getByLabel('Conta de destino').selectOption({ label: 'Itaú CC · Conta corrente' });

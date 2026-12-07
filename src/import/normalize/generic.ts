@@ -58,7 +58,7 @@ export const headerTable: Normalizer = {
       if (c.date >= 0 && c.value >= 0 && c.desc >= 0) { cols = c; cardHint ||= c.parc >= 0; continue; }   // cabeçalho (pode repetir por seção)
       if (!cols) continue;
       const raw = r.filter(Boolean).join(' | ');
-      const line = buildLine(parseDate(r[cols.date], ctx.ref), r[cols.desc] ?? '', r[cols.value] ?? '', cols.parc >= 0 ? r[cols.parc] : undefined, raw, skipped);
+      const line = buildLine(parseDate(r[cols.date], ctx.ref, ctx.notAfter), r[cols.desc] ?? '', r[cols.value] ?? '', cols.parc >= 0 ? r[cols.parc] : undefined, raw, skipped);
       if (line) lines.push(line);
     }
     return { format: 'tabela-com-cabecalho', lines, skipped, cardHint: cardHint || !!info.dueDate, ...info };
@@ -100,7 +100,7 @@ export const positionalTable: Normalizer = {
     const lines: RawLine[] = [], skipped: Skipped[] = [];
     for (const r of rows) {
       const raw = r.filter(Boolean).join(' | ');
-      const date = parseDate(r[0], ctx.ref);
+      const date = parseDate(r[0], ctx.ref, ctx.notAfter);
       if (!date || r.length < 3) { if (r.some(Boolean)) skipped.push({ raw, reason: 'sem data na 1ª coluna' }); continue; }
       const li = lastIndexFilled(r);
       const mid = r.slice(1, li).filter(Boolean);
@@ -137,7 +137,7 @@ export const freeText: Normalizer = {
       const l = all[i];
       const dm = l.match(DATE_START);
       if (!dm) { i++; continue; }
-      const date = parseDate(dm[1], ctx.ref);
+      const date = parseDate(dm[1], ctx.ref, ctx.notAfter);
       let rest = l.slice(dm[0].length).trim();
       const raw = [l];
       // bloco: junta as próximas linhas até achar o valor (no máximo 4)

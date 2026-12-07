@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.3.0 (dezembro de 2026): fatura do cartão em PDF
+- **PDF com duas colunas:** o leitor separa as colunas da página. Cada compra fica numa linha; antes, duas compras lado a lado viravam uma linha só.
+- **Normalizador da fatura do Itaú em PDF:**
+  - lê os lançamentos de cada cartão, a parcela colada na descrição ("SHOPEE *SHPSTECNOL02/03") e os créditos ("- 0,05");
+  - lê do arquivo o vencimento, o total impresso e o final do cartão;
+  - ignora o pagamento, os subtotais e o texto do banco.
+- **Compras parceladas das próximas faturas** entram como previsto, na data do próximo vencimento e fora do total desta fatura. Quando a fatura seguinte é importada, o previsto é promovido, sem duplicar.
+- **Datas sem ano** em fatura nunca passam do vencimento: "02/11" numa fatura de agosto/2026 é 02/11/2025.
+- **Categoria do Itaú** (VESTUÁRIO, SAÚDE…) vira pista de categoria quando não há histórico nem palavra-chave.
+- A mesma fatura importada em XLSX e depois em PDF (ou ao contrário) não duplica nada.
+- Fixture anonimizada: `tests/fixtures/itau/fatura-cartao.pdf`, gerada por `tools/make-pdf-fixture.mjs` a partir de `fatura-cartao-pdf.txt`.
+
 ## 2.2.0 (dezembro de 2026): importação de extratos (fase 2) e trava de conta
 - **Trava de conta por aparelho:**
   - O aparelho fica vinculado à conta Microsoft do primeiro login.

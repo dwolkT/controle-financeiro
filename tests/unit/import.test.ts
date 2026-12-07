@@ -253,3 +253,73 @@ describe('categorização pelo histórico', () => {
     expect(applyCardRules([{ date: '2026-11-01', description: 'X', description_raw: 'X', amount_minor: 100, source: 's' }], '2026-12-10').lines[0].amount_minor).toBe(-100);
   });
 });
+
+describe('fatura do cartão do Itaú (PDF, duas colunas)', async () => {
+  const { pdfLines, columnSplit } = await import('../../src/import/pdf');
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const bytes = new Uint8Array(readFileSync(path.join(FIX, 'fatura-cartao.pdf')));
+  const doc = await pdfjs.getDocument({ data: bytes }).promise;
+  const pages: import('../../src/import/pdf').PdfPage[] = [];
+  for (let p = 1; p <= doc.numPages; p++) {
+    const page = await doc.getPage(p);
+    const c = await page.getTextContent();
+    pages.push({ width: page.getViewport({ scale: 1 }).width, items: (c.items as { str?: string; transform: number[]; width: number }[]).filter(i => i.str?.trim()).map(i => ({ s: i.str!, x: i.transform[4], y: i.transform[5], w: i.width })) });
+  }
+  const expected = readFileSync(path.join(FIX, 'fatura-cartao-pdf.txt'), 'utf8').trim();
+  const src: Source = { name: 'fatura-cartao.pdf', kind: 'pdf', text: expected, rows: expected.split('\n').map(l => l.split('\t')) };
+  const due = '2026-08-06';
+
+  it('separa as colunas: cada compra numa linha, na ordem do texto da fixture', () => {
+    const lines = pdfLines(pages);
+    const flat = (s: string) => s.replace(/\s+/g, ' ').trim();
+    expect(lines.map(flat)).toEqual(expected.split('\n').map(flat));
+    expect(lines.some(l => (l.match(/(^|\s)\d{2}\/\d{2}\s/g) ?? []).length > 1 && /,\d{2}.*,\d{2}/.test(l))).toBe(false);
+  });
+  it('página de uma coluna (valores alinhados à direita) não é dividida', () => {
+    const items = Array.from({ length: 12 }, (_, i) => [
+      { s: `${String(i + 1).padStart(2, '0')}/11`, x: 40, y: 700 - i * 10, w: 18 },
+      { s: `LOJA ${i}`, x: 70, y: 700 - i * 10, w: 40 },
+      { s: `${i + 1}0,00`, x: 400, y: 700 - i * 10, w: 20 },
+    ]).flat();
+    expect(columnSplit({ width: 595, items })).toBeNull();
+  });
+  it('lê vencimento, total impresso e final do cartão', () => {
+    expect(hintsFor([src], '2026-12-07')).toMatchObject({ cardHint: true, dueDate: due, printedTotal_minor: 1034690, last4: '1234', formats: ['itau-fatura-pdf'] });
+  });
+  it('74 lançamentos da fatura (total confere) e 20 parcelas das próximas faturas como previsto, fora do total', () => {
+    const res = prepare(base({ sources: [src], isCard: true, dueDate: due }));
+    const now = res.rows.filter(r => !r.future), fut = res.rows.filter(r => r.future);
+    expect(now).toHaveLength(74);
+    expect(fut).toHaveLength(20);
+    expect(res.total_minor).toBe(res.printedTotal_minor);
+    expect(res.skipped).toEqual([]);
+    expect(now.every(r => r.status === 'posted')).toBe(true);
+    expect(fut.every(r => r.status === 'planned' && r.date === '2026-09-06' && r.include)).toBe(true);
+    const amazon = now.find(r => r.description.startsWith('AMAZON PRIME BR'))!;
+    expect(amazon).toMatchObject({ date: due, purchase_date: '2025-11-02', description: 'AMAZON PRIME BR (parcela 09/12) (orig. 02/11/2025)', installment: { number: 9, total: 12 } });
+    expect(fut.find(r => r.description.startsWith('AMAZON PRIME BR'))!.description).toBe('AMAZON PRIME BR (parcela 10/12) (orig. 02/11/2025)');
+    expect(now.find(r => r.description === 'SHOPEE *SHPSTECNOL (parcela 02/03) (orig. 06/06/2026)')).toBeTruthy();
+    expect(now.find(r => r.description.startsWith('SHOPEE *SHPSTECNOLOGIA'))!.amount_minor).toBeGreaterThan(0);
+    expect(now.find(r => r.description.startsWith('TRACKEFIELD'))).toMatchObject({ category_id: 'cat_sys_vestuario', reason: 'categoria do Itaú "VESTUÁRIO"' });
+  });
+  it('mesma fatura em XLSX e depois em PDF: nada da fatura atual duplica; só as parcelas futuras entram', async () => {
+    const x = await xlsx('fatura-cartao.xlsx');
+    const first = save(prepare(base({ sources: [x], isCard: true, dueDate: due })).rows);
+    const res = prepare(base({ sources: [src], isCard: true, dueDate: due, existing: first.creates }));
+    expect(res.rows.filter(r => r.include && !r.future)).toEqual([]);
+    expect(res.rows.filter(r => r.include && r.future)).toHaveLength(20);
+  });
+  it('a fatura seguinte promove a parcela prevista (mesmo id), sem duplicar', () => {
+    const first = save(prepare(base({ sources: [src], isCard: true, dueDate: due })).rows);
+    const planned = first.creates.find(t => t.status === 'planned' && t.description.startsWith('AMAZON PRIME BR'))!;
+    const next = fromText('Lançamentos: compras e saques\nDATA\tESTABELECIMENTO\tVALOR EM R$\n02/11\tAMAZON PRIME BR\t10/12\t13,73\nTotal dos lançamentos atuais\t13,73\nVALOR EM R$', 'fatura-setembro.pdf');
+    const res = prepare(base({ sources: [next], isCard: true, dueDate: '2026-09-06', existing: first.creates }));
+    expect(res.rows[0].match).toMatchObject({ kind: 'planned', tx: { id: planned.id } });
+    expect(save(res.rows)).toMatchObject({ created: 0, promoted: 1 });
+  });
+  it('data sem ano em fatura nunca passa do vencimento', () => {
+    expect(parseDate('02/11', '2026-08-06', '2026-08-11')).toBe('2025-11-02');
+    expect(parseDate('29/07', '2026-08-06', '2026-08-11')).toBe('2026-07-29');
+    expect(parseDate('10/08', '2026-08-06', '2026-08-11')).toBe('2026-08-10');
+  });
+});

@@ -1,10 +1,10 @@
 import type { Source } from '../readers';
 import type { Normalizer, NormalizeCtx, Parsed } from './types';
-import { itauCcTxt } from './itau';
+import { itauCcTxt, itauFaturaPdf } from './itau';
 import { freeText, headerTable, positionalTable } from './generic';
 
 /** Ordem de preferência: formatos de emissor primeiro, genéricos depois. Para plugar outro banco, acrescente aqui. */
-export const NORMALIZERS: Normalizer[] = [itauCcTxt, headerTable, positionalTable, freeText];
+export const NORMALIZERS: Normalizer[] = [itauCcTxt, itauFaturaPdf, headerTable, positionalTable, freeText];
 
 export function normalize(src: Source, ctx: NormalizeCtx): Parsed {
   let best: Normalizer | null = null, score = 0;

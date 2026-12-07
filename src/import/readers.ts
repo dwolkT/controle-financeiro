@@ -1,5 +1,6 @@
 // Leitores: arquivo ou texto colado → fonte com texto e linhas/colunas. Nenhuma regra de negócio aqui.
 import { decodeBytes, splitDelimited } from './table';
+import { pdfLines, type PdfPage } from './pdf';
 
 export interface Source { name: string; kind: 'csv' | 'xlsx' | 'pdf' | 'html' | 'text'; text: string; rows: string[][] }
 
@@ -44,25 +45,22 @@ export async function readFile(file: File): Promise<Source> {
   return { name, kind: 'csv', text, rows: splitDelimited(text) };
 }
 
-/** PDF com texto (não escaneado): reconstrói as linhas pela posição vertical de cada trecho. */
+/** PDF com texto (não escaneado): reconstrói as linhas pela posição de cada trecho, separando colunas (src/import/pdf.ts). */
 async function readPdf(buf: ArrayBuffer, name: string): Promise<Source> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const worker = (await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')).default;
   pdfjs.GlobalWorkerOptions.workerSrc = worker;
   const doc = await pdfjs.getDocument({ data: new Uint8Array(buf) }).promise;
-  const lines: string[] = [];
+  const pages: PdfPage[] = [];
   for (let p = 1; p <= doc.numPages; p++) {
-    const content = await (await doc.getPage(p)).getTextContent();
-    const items = (content.items as { str: string; transform: number[] }[]).filter(i => 'str' in i && i.str.trim());
-    const byY = new Map<number, { x: number; s: string }[]>();
-    for (const it of items) {
-      const y = Math.round(it.transform[5] / 2) * 2;
-      const key = [...byY.keys()].find(k => Math.abs(k - y) <= 2) ?? y;
-      if (!byY.has(key)) byY.set(key, []);
-      byY.get(key)!.push({ x: it.transform[4], s: it.str.trim() });
-    }
-    for (const y of [...byY.keys()].sort((a, b) => b - a)) lines.push(byY.get(y)!.sort((a, b) => a.x - b.x).map(i => i.s).join('\t'));
+    const page = await doc.getPage(p);
+    const content = await page.getTextContent();
+    const items = (content.items as { str?: string; transform: number[]; width: number }[])
+      .filter(i => typeof i.str === 'string' && i.str.trim())
+      .map(i => ({ s: i.str!, x: i.transform[4], y: i.transform[5], w: i.width }));
+    pages.push({ width: page.getViewport({ scale: 1 }).width, items });
   }
+  const lines = pdfLines(pages);
   if (!lines.length) throw new ReadError(`"${name}" não tem texto (parece escaneado). Use o CSV ou XLSX do banco, ou copie e cole as linhas.`);
   const text = lines.join('\n');
   return { name, kind: 'pdf', text, rows: lines.map(l => l.split('\t')) };

@@ -134,7 +134,7 @@ export const t = {
     include: 'Importar', includeAll: 'Marcar todas', includeRow: (d: string) => `Importar ${d}`,
     summary: (n: number, inc: number) => `${n} linha${n === 1 ? '' : 's'} lida${n === 1 ? '' : 's'} · ${inc} marcada${inc === 1 ? '' : 's'} para importar`,
     invoiceTotal: 'Total da fatura (calculado)', printedTotal: 'impresso no arquivo', totalOk: 'confere', totalDiff: 'diferente do impresso',
-    exists: 'já existe', similar: 'parecido', promotes: 'promove previsto', planned: 'previsto', orig: 'data original', refund: 'devolução (fora dos totais)',
+    exists: 'já existe', nextInvoice: 'próxima fatura', similar: 'parecido', promotes: 'promove previsto', planned: 'previsto', orig: 'data original', refund: 'devolução (fora dos totais)',
     excluded: 'fora dos totais', repeated: 'repetida de outro arquivo', reason: 'Sugestão',
     ignored: (n: number) => `${n} linha${n === 1 ? '' : 's'} ignorada${n === 1 ? '' : 's'}`, skipped: (n: number) => `${n} linha${n === 1 ? '' : 's'} sem lançamento`,
     back: 'Voltar', save: (n: number) => `Importar ${n} lançamento${n === 1 ? '' : 's'}`, saving: 'Gravando…',

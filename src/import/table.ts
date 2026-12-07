@@ -84,9 +84,10 @@ const MESES: Record<string, number> = { jan: 1, fev: 2, mar: 3, abr: 4, mai: 5, 
 
 /**
  * Data → AAAA-MM-DD. Aceita dd/mm/aaaa, dd/mm/aa, dd-mm-aaaa, aaaa-mm-dd, "08 nov", "08/11" (sem ano)
- * e número de série do Excel. Sem ano: usa o ano que deixa a data mais perto de `ref` (sem passar de 300 dias à frente).
+ * e número de série do Excel. Sem ano: com `notAfter`, o ano mais recente em que a data não passa dele (fatura);
+ * senão, o ano que deixa a data mais perto de `ref` (sem passar de 300 dias à frente).
  */
-export function parseDate(raw: string | number | undefined | null, ref?: DateStr): DateStr | null {
+export function parseDate(raw: string | number | undefined | null, ref?: DateStr, notAfter?: DateStr): DateStr | null {
   if (raw == null) return null;
   if (typeof raw === 'number' || /^\d{5}(\.\d+)?$/.test(String(raw).trim())) {
     const n = Number(raw);
@@ -107,6 +108,11 @@ export function parseDate(raw: string | number | undefined | null, ref?: DateStr
   if (m) {
     const d = +m[1], mo = m[2] ? +m[2] : MESES[m[3]];
     if (!mo) return null;
+    if (notAfter) {   // fatura de cartão: a compra nunca é depois do vencimento → o ano mais recente que não passa dele
+      const ny = +notAfter.slice(0, 4);
+      for (const y of [ny, ny - 1, ny - 2]) if (valid(y, mo, d) && `${y}-${pad(mo)}-${pad(d)}` <= notAfter) return `${y}-${pad(mo)}-${pad(d)}`;
+      return null;
+    }
     const base = ref ?? new Date().toISOString().slice(0, 10);
     const ry = +base.slice(0, 4);
     for (const y of [ry, ry - 1, ry + 1].sort((a, b) => Math.abs(dist(a)) - Math.abs(dist(b)))) {
@@ -119,11 +125,17 @@ export function parseDate(raw: string | number | undefined | null, ref?: DateStr
 
 /** Vencimento da fatura escrito no texto ("Vencimento: 10/12/2026", "fatura com vencimento em 10/12/2026"). */
 export function detectDueDate(text: string): DateStr | null {
-  for (const line of text.split('\n').slice(0, 40)) {
+  for (const line of text.split('\n').slice(0, 120)) {
     if (!/venc/i.test(line)) continue;
     const m = line.match(/(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})/);
     const d = m && parseDate(m[1]);
     if (d) return d;
   }
   return null;
+}
+
+/** Total impresso na fatura ("Total desta fatura 1.234,56"). */
+export function detectPrintedTotal(text: string): number | null {
+  const m = text.match(/total desta fatura[\s:=]*(?:R\$\s*)?(-?\s*[\d.]+,\d{2})/i);
+  return m ? parseAmount(m[1]) : null;
 }

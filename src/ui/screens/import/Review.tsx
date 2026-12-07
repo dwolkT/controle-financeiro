@@ -84,7 +84,7 @@ export function Review(props: { prepared: Prepared; accountId: string; accountNa
                 if (r.match?.kind === 'similar') badges.push(['dup', `${t.imp.similar}: ${r.match.tx.description} ${fmtDateBr(r.match.tx.posted_date)}`]);
                 if (r.match?.kind === 'planned') badges.push(['promo', t.imp.promotes]);
                 if (r.dupOfRow != null) badges.push(['dup', t.imp.repeated]);
-                if (r.status === 'planned') badges.push(['planned', t.imp.planned]);
+                if (r.status === 'planned') badges.push(['planned', r.future ? `${t.imp.planned} · ${t.imp.nextInvoice}` : t.imp.planned]);
                 if (r.purchase_date) badges.push(['', `${t.imp.orig} ${fmtDateBr(r.purchase_date)}`]);
                 if (r.refund) badges.push(['', t.imp.refund]);
                 else if (r.excluded) badges.push(['', t.imp.excluded]);

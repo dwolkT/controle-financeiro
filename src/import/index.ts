@@ -8,7 +8,8 @@ import { contentHash, normDesc } from '../domain/text';
 import { newId } from '../domain/ids';
 import type { Source } from './readers';
 import { normalize, type Parsed, type Skipped } from './normalize';
-import { detectDueDate } from './table';
+import { detectDueDate, detectPrintedTotal } from './table';
+import { addDays } from '../domain/dates';
 
 export interface Hints { cardHint: boolean; dueDate?: DateStr; printedTotal_minor?: number; last4?: string; formats: string[]; lines: number }
 
@@ -20,7 +21,7 @@ export function hintsFor(sources: Source[], today: DateStr): Hints {
     h.formats.push(p.format); h.lines += p.lines.length;
     h.cardHint ||= !!p.cardHint || /fatura/i.test(s.text.slice(0, 2000));
     h.dueDate ??= p.dueDate ?? detectDueDate(s.text) ?? undefined;
-    h.printedTotal_minor ??= p.printedTotal_minor;
+    h.printedTotal_minor ??= p.printedTotal_minor ?? (h.cardHint ? detectPrintedTotal(s.text) ?? undefined : undefined);
     h.last4 ??= p.last4;
   }
   return h;
@@ -38,6 +39,8 @@ export interface ReviewRow {
   status: 'planned' | 'posted';
   excluded: boolean;
   refund?: boolean;
+  /** Parcela de próxima fatura (previsto). */
+  future?: boolean;
   category_id: Id;
   subcategory_id: Id | null;
   reason: string;
@@ -72,13 +75,14 @@ export function prepare(inp: PrepareInput): Prepared {
   let key = 0;
   for (const src of inp.sources) {
     const ref = exportDateFromName(src.name) ?? inp.today;
-    const parsed: Parsed = normalize(src, { ref: inp.dueDate ?? ref });
+    const parsed: Parsed = normalize(src, { ref: inp.dueDate ?? ref, ...(inp.isCard && inp.dueDate ? { notAfter: addDays(inp.dueDate, 5) } : {}) });
     out.formats.push(parsed.format);
     if (parsed.printedTotal_minor != null) out.printedTotal_minor = (out.printedTotal_minor ?? 0) + parsed.printedTotal_minor;
     out.skipped.push(...parsed.skipped.map(s => ({ ...s, source: src.name })));
     let lines: Line[] = parsed.lines.map(l => ({
       date: l.date, description: withInstallment(l.description, l.installment), description_raw: l.raw, amount_minor: l.amount_minor,
-      ...(l.installment ? { installment: l.installment } : {}), source: src.name,
+      ...(l.installment ? { installment: l.installment } : {}), ...(l.future ? { future: true } : {}),
+      ...(l.issuerCategory ? { issuerCategory: l.issuerCategory } : {}), source: src.name,
     }));
     if (inp.isCard) {
       const r = applyCardRules(lines, inp.dueDate, payAliases);
@@ -87,7 +91,7 @@ export function prepare(inp: PrepareInput): Prepared {
       out.ignored.push(...r.ignored.map(l => ({ ...l, reason: 'pagamento da fatura (já está na conta corrente)' })));
     } else lines = pairRefunds(lines);
 
-    const isPlanned = (l: Line) => (inp.isCard ? (l.purchase_date ?? l.date) : l.date) > ref;
+    const isPlanned = (l: Line) => !!l.future || (inp.isCard ? (l.purchase_date ?? l.date) : l.date) > ref;
     const cands = lines.map(l => ({ ...l, planned: isPlanned(l) }));
     const matches = matchLines(cands, inp.existing, inp.accountId);
     // repetida de outro arquivo desta mesma importação (extratos que se sobrepõem)
@@ -101,14 +105,14 @@ export function prepare(inp: PrepareInput): Prepared {
       const dup = !m && inner[i] && inner[i]!.kind !== 'planned' ? Number(inner[i]!.tx.id.slice(4)) : undefined;
       const planned = m?.kind === 'planned' ? m.tx : null;
       const s = planned ? { category_id: planned.category_id, subcategory_id: planned.subcategory_id ?? null, reason: 'do previsto' }
-        : suggestCategory(l.description, history, cats);
+        : suggestCategory(l.description, history, cats, l.issuerCategory);
       const status = cands[i].planned ? 'planned' : 'posted';
       out.rows.push({
         key: key++, include: !(m && m.kind !== 'planned') && dup == null,
         date: l.date, ...(l.purchase_date ? { purchase_date: l.purchase_date } : {}),
         description: l.description, description_raw: l.description_raw, amount_minor: l.amount_minor,
         ...(l.installment ? { installment: l.installment } : {}),
-        status: planned ? 'posted' : status, excluded: !!l.excluded, ...(l.refund ? { refund: true } : {}),
+        status: planned ? 'posted' : status, excluded: !!l.excluded, ...(l.refund ? { refund: true } : {}), ...(l.future ? { future: true } : {}),
         category_id: s.category_id, subcategory_id: s.subcategory_id, reason: s.reason, match: m, ...(dup != null ? { dupOfRow: dup } : {}), source: l.source,
       });
     });

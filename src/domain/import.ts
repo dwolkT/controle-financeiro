@@ -1,6 +1,6 @@
 // Regras determinísticas da importação (seções 6.3 e 6.4). Tudo puro e testável; nada disso é da IA.
 import type { DateStr } from './types';
-import { daysBetween, fmtDateBr } from './dates';
+import { addMonths, daysBetween, fmtDateBr } from './dates';
 import { normDesc } from './text';
 
 export interface Line {
@@ -13,6 +13,9 @@ export interface Line {
   excluded?: boolean;
   /** Linha marcada como par de devolução (ex.: DEV PAG BOL + PAG BOLETO no mesmo dia). */
   refund?: boolean;
+  /** Parcela de uma próxima fatura: entra como previsto, no próximo vencimento, fora do total desta fatura. */
+  future?: boolean;
+  issuerCategory?: string;
   source: string;
 }
 
@@ -34,21 +37,23 @@ export interface CardResult { lines: Line[]; ignored: Line[]; total_minor: numbe
  *  - 6.4.3 ignora "Pagamento Efetuado" e equivalentes;
  *  - 6.4.2 compra vem positiva no extrato e vira lançamento negativo; crédito (estorno) vira positivo;
  *  - total da fatura = compras − créditos (positivo);
- *  - 6.4.4 linha com data impressa mais de 40 dias antes do vencimento usa o vencimento, guarda purchase_date e "(orig. dd/mm/aaaa)".
+ *  - 6.4.4 linha com data impressa mais de 40 dias antes do vencimento usa o vencimento, guarda purchase_date e "(orig. dd/mm/aaaa)";
+ *  - 6.3.1 parcela de próxima fatura: mesma regra, mas sobre o próximo vencimento (vencimento + 1 mês), e fora do total.
  */
 export function applyCardRules(lines: Line[], due: DateStr | null, aliases: string[] = []): CardResult {
   const out: Line[] = [], ignored: Line[] = [];
   let total = 0;
   for (const l of lines) {
     if (isCardPayment(l.description, aliases)) { ignored.push(l); continue; }
-    total += l.amount_minor;
+    if (!l.future) total += l.amount_minor;
     let { date, description } = l;
     let purchase_date = l.purchase_date;
-    if (due && daysBetween(date, due) > 40) {
+    const charge = l.future && due ? addMonths(due, 1) : due;
+    if (charge && daysBetween(date, charge) > 40) {
       purchase_date = date;
       if (!/\(orig\./i.test(description)) description = `${description} (orig. ${fmtDateBr(date)})`;
-      date = due;
-    }
+      date = charge;
+    } else if (l.future && charge) { purchase_date = date; date = charge; }
     out.push({ ...l, date, description, ...(purchase_date ? { purchase_date } : {}), amount_minor: -l.amount_minor });
   }
   return { lines: out, ignored, total_minor: total };
