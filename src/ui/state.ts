@@ -1,19 +1,20 @@
 // Estado do app: signals alimentados pelo repositório local. Toda gravação passa pelo repositório
 // (validação + retentativa) e só depois atualiza a tela; se falhar, a tela continua com o dado anterior.
 import { batch, computed, signal } from '@preact/signals';
-import type { Account, Calendar, Category, Id, Invoice, PeriodKey, Transaction } from '../domain/types';
+import type { Account, Budget, Calendar, Category, Id, Invoice, PeriodKey, Transaction } from '../domain/types';
 import { alive } from '../domain/types';
 import { DEFAULT_CATEGORIES, indexCategories, missingDefaults } from '../domain/categories';
 import { currentPeriod, DEFAULT_CALENDAR } from '../domain/periods';
 import { newId, nowIso } from '../domain/ids';
 import { today } from '../domain/dates';
 import { stalePlanned } from '../domain/cleanup';
+import { budgetFor } from '../domain/budget';
 import { IdbRepository, type Profile, type Repository, type Settings, type StoreName, type Stores } from '../storage/repository';
 import { t } from '../i18n/pt-BR';
 
 export type Tab = 'dashboard' | 'planning' | 'compare' | 'reconcile' | 'common' | 'categories' | 'accounts' | 'periods' | 'export';
 export const TABS: Tab[] = ['dashboard', 'planning', 'compare', 'reconcile', 'common', 'categories', 'accounts', 'periods', 'export'];
-export const SOON_TABS: Partial<Record<Tab, 2 | 3 | 4 | 5>> = { planning: 4, compare: 4, common: 5 };
+export const SOON_TABS: Partial<Record<Tab, 2 | 3 | 4 | 5>> = { common: 5 };
 
 export let repo: Repository;
 
@@ -23,6 +24,7 @@ export const transactions = signal<Transaction[]>([]);
 export const accounts = signal<Account[]>([]);
 export const categories = signal<Category[]>([]);
 export const invoices = signal<Invoice[]>([]);
+export const budgets = signal<Budget[]>([]);
 export const calendar = signal<Calendar>(DEFAULT_CALENDAR);
 export const profile = signal<Profile>({ user_id: 'usr_local', display_name: '' });
 export const settings = signal<Settings>({});
@@ -30,6 +32,8 @@ export const settings = signal<Settings>({});
 export const catIndex = computed(() => indexCategories(categories.value));
 export const liveAccounts = computed(() => accounts.value.filter(alive));
 export const liveCategories = computed(() => categories.value.filter(alive));
+/** 6.6.4 / 15.3: o orçamento ativo do ano do período selecionado (sem ativo, nenhum). */
+export const periodBudget = computed(() => budgetFor(budgets.value, Number(period.value.slice(0, 4))));
 export const accName = computed(() => new Map(accounts.value.map(a => [a.id, a.name])));
 
 const TAB_KEY = 'cf.tab';
@@ -73,7 +77,7 @@ export const toastError = (e: unknown) => toast((e as Error)?.message || t.err.g
 // ---------- gravação ----------
 /** Chamado depois de cada gravação local (a sincronização agenda o envio). */
 export const afterWrite = { fn: () => {} };
-const SIG = { transactions, accounts, categories, invoices } as const;
+const SIG = { transactions, accounts, categories, invoices, budgets } as const;
 type Loaded = keyof typeof SIG;
 
 /** Grava (validação + retentativa) e só então atualiza a tela. */
@@ -108,12 +112,12 @@ export async function saveProfile(p: Profile) {
 
 /** Recarrega tudo do aparelho (depois de restaurar backup ou limpar dados). */
 export async function reload() {
-  const [txs, accs, cats, invs, cal, prof, set] = await Promise.all([
-    repo.all('transactions'), repo.all('accounts'), repo.all('categories'), repo.all('invoices'),
+  const [txs, accs, cats, invs, buds, cal, prof, set] = await Promise.all([
+    repo.all('transactions'), repo.all('accounts'), repo.all('categories'), repo.all('invoices'), repo.all('budgets'),
     repo.getMeta('calendar'), repo.getMeta('profile'), repo.getMeta('settings'),
   ]);
   batch(() => {
-    transactions.value = txs; accounts.value = accs; categories.value = cats; invoices.value = invs;
+    transactions.value = txs; accounts.value = accs; categories.value = cats; invoices.value = invs; budgets.value = buds;
     calendar.value = cal ?? DEFAULT_CALENDAR;
     if (prof) profile.value = prof;
     settings.value = set ?? {};

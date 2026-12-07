@@ -11,12 +11,13 @@ PWA pessoal e da casa (pt-BR) para iPhone, iPad e Windows. Local-first: os dados
 | `npm test` | testes de unidade (Vitest): regras de domínio, casos de ouro 1, 2, 5, 7, 8, 9, 10 e 13, repositório |
 | `npm run lint` | TypeScript estrito + ESLint (proíbe `alert`/`confirm`/`prompt`) |
 | `npm run e2e` | Playwright no build: 390 e 1280 px, claro e escuro, casos 7 e 10, offline, tema sem piscar; capturas em `tests/e2e/shots/` |
+| `npm run e2e:sync` / `e2e:import` / `e2e:plan` | Playwright: sincronização (OneDrive simulado), importação e Conciliação, Planejamento e Comparativo |
 | `npm run seed:perf` | 10.000 lançamentos; mede a abertura do Painel (meta < 2 s) |
 
 Para publicar numa subpasta (ex.: GitHub Pages): `BASE_PATH=/controle/ npm run build`. Precisa de HTTPS para o service worker.
 
 ## Estrutura
-- `src/domain/`: regras puras, com o número da regra do prompt no comentário: períodos (6.1), fluxos (6.2), categorias e despesa comum (6.7), lançamentos e lote, painel.
+- `src/domain/`: regras puras, com o número da regra do prompt no comentário: períodos (6.1), fluxos (6.2), categorias e despesa comum (6.7), lançamentos e lote, painel, importação (6.3, 6.4), faturas e Conciliação (6.4, 6.5), orçamento (6.6) e Comparativo (6.5.1).
 - `src/storage/`: repositório IndexedDB (valida com o schema v1.1 antes de gravar, faz 3 tentativas com espera crescente) e backup/restauração.
 - `src/ui/`: Preact + signals. `state.ts`, componentes (Modal, Confirm, Toast) e telas.
 - `src/i18n/pt-BR.ts`: todos os textos da interface.

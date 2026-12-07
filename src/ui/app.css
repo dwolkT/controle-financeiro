@@ -254,3 +254,53 @@ table.review tr.off td.sel { opacity: 1; }
 .tag.state-ok { background: color-mix(in srgb, var(--income) 14%, transparent); color: var(--income); border-color: transparent; }
 .tag.state-diverge { background: color-mix(in srgb, var(--expense) 12%, transparent); color: var(--expense); border-color: transparent; }
 button.link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; font: inherit; cursor: pointer; }
+.bd-plan { grid-column: 2 / -1; font-size: .75rem; color: var(--text-3); margin-top: -6px; }
+.bd-plan.over { color: var(--expense); }
+.bd-plan.good { color: var(--income); }
+
+/* Planejamento (6.6) */
+.plan-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px 130px 130px 44px; gap: var(--s-2); align-items: center; min-height: var(--touch); border-bottom: 1px solid var(--line); padding: 2px 0; }
+.plan-row.head { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); font-weight: 600; min-height: 32px; }
+.plan-row.sub .name { padding-left: 32px; color: var(--text-2); font-size: .9rem; }
+.plan-row .name { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
+.plan-row .name span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-row .input { text-align: right; min-height: 36px; }
+.plan-row .btn.has { color: var(--accent); font-weight: 700; }
+.plan-kind { font-weight: 700; padding: var(--s-3) 0 var(--s-1); border-bottom: 1px solid var(--line); }
+@media (max-width: 700px) {
+  .plan-row { grid-template-columns: minmax(0, .8fr) minmax(0, 1fr) minmax(0, 1fr) 36px; gap: var(--s-1); padding: var(--s-1) 0; }
+  .plan-row.head { position: sticky; top: 0; background: var(--surface); z-index: 1; font-size: .6875rem; letter-spacing: 0; }
+  .plan-row.head .c-name { display: none; }
+  .plan-row .name { grid-column: 1 / -1; }
+  .plan-row.sub .name { padding-left: var(--s-4); }
+  .plan-row .input { font-size: .875rem; padding: 0 6px; min-height: 34px; }
+  .plan-row .plan-cell { font-size: .8125rem; }
+}
+table.plan-totals caption { text-align: left; font-weight: 700; padding-bottom: var(--s-1); }
+table.plan-totals, table.cmp { width: 100%; border-collapse: collapse; }
+table.plan-totals th, table.plan-totals td, table.cmp th, table.cmp td { padding: var(--s-2); border-bottom: 1px solid var(--line); text-align: left; }
+table.plan-totals thead th, table.cmp thead th { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); white-space: nowrap; }
+table.plan-totals .num, table.cmp .num { text-align: right; white-space: nowrap; }
+table.plan-totals tr.total, table.cmp tr.total { font-weight: 700; }
+table.cmp tr.block th, table.cmp tr.block td { font-weight: 700; padding-top: var(--s-4); }
+table.cmp tbody th { font-weight: 500; }
+table.cmp .name { display: flex; align-items: center; gap: var(--s-2); }
+table.cmp tr.sub th { padding-left: 48px; color: var(--text-2); font-size: .9rem; }
+.table-wrap { overflow-x: auto; }
+@media (max-width: 700px) {
+  table.cmp thead { display: none; }
+  table.cmp tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px var(--s-3); padding: var(--s-2) 0; border-bottom: 1px solid var(--line); }
+  table.cmp th, table.cmp td { border: 0; padding: 0; }
+  table.cmp tbody th { grid-column: 1 / -1; }
+  table.cmp td[colspan] { grid-column: 1 / -1; }
+  table.cmp td.num { text-align: left; }
+  table.cmp td[data-label]::before { content: attr(data-label); display: block; font-size: .6875rem; color: var(--text-3); font-weight: 500; }
+  table.cmp tr.sub th { padding-left: var(--s-4); }
+  table.cmp tr.block th, table.cmp tr.block td { padding-top: 0; }
+}
+.plan-row > span { min-width: 0; }
+.plan-row .input { width: 100%; min-width: 0; box-sizing: border-box; }
+@media (max-width: 700px) {
+  table.plan-totals { font-size: .875rem; }
+  table.plan-totals th, table.plan-totals td { padding: 6px 4px; }
+}

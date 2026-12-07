@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.5.0 (dezembro de 2026): Planejamento e Comparativo (fase 4)
+- **Decisão 15.3:** ano sem orçamento fica "sem orçamento". O app não usa outro ano automaticamente; oferece o atalho "Repetir ano anterior".
+- **Aba Planejamento (6.6):**
+  - Orçamento por categoria e subcategoria, valor por mês, com a coluna do ano seguinte lado a lado.
+  - Média realizada dos últimos 12 meses ao lado, como base.
+  - Exceções por mês (ex.: escola mais cara em janeiro).
+  - "Repetir" um ano no seguinte, com reajuste em %, registrando de onde veio. "Começar do zero" cria um orçamento vazio.
+  - Totais planejados por mês e no ano: receitas, despesas, investimentos e saldo.
+  - Edições rápidas em sequência não se sobrescrevem.
+- **Painel:** planejado em cada KPI e, por categoria, planejado, diferença (valor e %) e alerta quando a despesa passa do planejado. Receita acima da meta aparece como bom sinal.
+- **Aba Comparativo (6.5.1):**
+  - Período selecionado contra o anterior segundo o calendário, com as datas reais dos dois no título.
+  - Receitas, Despesas, Investimentos (líquido) e Saldo, cada categoria expansível em subcategorias.
+  - Colunas: anterior, atual, planejado (do orçamento do ano do período) e variação.
+- Caso de ouro 2 no Comparativo e Comparativo com Investimentos nos testes; novo `npm run e2e:plan` (celular claro e desktop escuro).
+
 ## 2.4.0 (dezembro de 2026): faturas de cartão e Conciliação (fase 3)
 - **Faturas (6.4):**
   - Ao salvar a importação de uma fatura de cartão, o app cria a fatura (cartão, vencimento) ou soma a importação como mais uma parte. Nunca sobrescreve.
@@ -164,7 +180,6 @@
 
 ### Ficou de fora (de propósito)
 - **Fase 2:** importação de extratos (OFX, CSV e XLSX do Itaú), deduplicação e regras de categorização. "+ Novo extrato" só avisa.
-- **Fase 4:** Planejamento (orçamento anual, "Repetir ano anterior") e Comparativo. A coluna "planejado" do Painel já está pronta.
 - **Fase 5:** Despesas comuns (visão da casa, plano anual, acerto de Pix). A marcação "despesa comum" já funciona.
 - **Fase 6:** sincronização com o OneDrive. Cada pessoa grava só na pasta do app no próprio OneDrive (`Files.ReadWrite.AppFolder`) e só lê o que a outra compartilhou (`Files.Read.All`). Junto vem o padrão v1.2.
 - **Fase 7:** serviço de IA (`tools/ia-proxy.mjs` guardado).

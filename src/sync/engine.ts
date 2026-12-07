@@ -21,7 +21,7 @@ export async function pendingCount(repo: Repository): Promise<number> {
   const meta = (await repo.getMeta('sync')) ?? emptyMeta();
   const since = meta.lastSyncAt;
   let n = 0;
-  for (const s of STORES) for (const r of await repo.all(s) as Rec[]) if (!since || ts(r.updated_at) > ts(since)) n++;
+  for (const s of STORES) for (const r of await repo.all(s) as unknown as Rec[]) if (!since || ts(r.updated_at) > ts(since)) n++;
   const stamp = (await repo.getMeta('calendarStamp')) ?? EPOCH;
   if (!since || ts(stamp) > ts(since)) n++;
   return n;
@@ -36,7 +36,7 @@ export async function syncOnce(d: SyncDeps): Promise<SyncResult> {
 
   // registros locais (inclusive excluídos logicamente), indexados por id
   const local = new Map<StoreName, Map<string, Rec>>();
-  for (const s of STORES) local.set(s, new Map((await d.repo.all(s) as Rec[]).map(r => [r.id, r])));
+  for (const s of STORES) local.set(s, new Map((await d.repo.all(s) as unknown as Rec[]).map(r => [r.id, r])));
 
   // o que mudou no OneDrive (pelos eTags) e o que mudou aqui
   const [rootList, txList] = await Promise.all([d.drive.list(''), d.drive.list(TX_DIR)]);

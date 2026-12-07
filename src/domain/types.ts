@@ -178,7 +178,13 @@ export interface PlansFile extends Envelope { kind: 'plans'; plans: Plan[] }
 export interface PeriodsFile extends Envelope { kind: 'periods'; calendar: Calendar }
 export interface HouseholdFile extends Envelope { kind: 'household'; household: Household }
 export interface InvoicesFile extends Envelope { kind: 'invoices'; invoices: Invoice[] }
-export type Budget = Audit & { id: Id; visibility?: Visibility; [k: string]: unknown };
+/** 6.6: valor mensal sem sinal; o sentido vem do kind da categoria. Exceções por mês-base ("01".."12"). */
+export interface BudgetLine { category_id: Id; subcategory_id?: Id | null; monthly_minor: number; month_overrides?: Record<string, number>; notes?: string }
+export interface Budget extends Audit {
+  id: Id; name?: string; year: number; status: 'draft' | 'active' | 'archived';
+  derived_from?: { budget_id?: Id; year?: number; adjustment_pct?: number };
+  lines: BudgetLine[]; visibility?: Visibility;
+}
 export interface BudgetsFile extends Envelope { kind: 'budgets'; budgets: Budget[] }
 
 export type DataFile = TransactionsFile | InvestmentsFile | CategoriesFile | AccountsFile | PlansFile | PeriodsFile

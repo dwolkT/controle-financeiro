@@ -13,8 +13,6 @@ export const t = {
   },
   soon: {
     title: 'Em construção',
-    planning: 'O orçamento anual, com “Repetir ano anterior”, chega na fase 4.',
-    compare: 'O Comparativo entre períodos chega na fase 4.',
     common: 'Despesas comuns, plano anual e acerto de Pix chegam na fase 5. A marcação “despesa comum” já funciona nos lançamentos.',
   },
   period: {
@@ -143,6 +141,24 @@ export const t = {
     cleanupNote: (n: number, d: string) => `Em ${d}, ${n} previsto${n === 1 ? '' : 's'} antigo${n === 1 ? '' : 's'} saíram automaticamente (período encerrado ou já realizado).`,
     invoiceSaved: (due: string, total: string) => `Fatura com vencimento em ${due}: ${total}.`,
     undoImport: (n: number) => `${n} lançamento${n === 1 ? '' : 's'} da importação desfeito${n === 1 ? '' : 's'}.`,
+  },
+  plan: {
+    yearLabel: 'Ano do orçamento', prevYear: 'Ano anterior', nextYear: 'Ano seguinte', title: (y: number) => `Orçamento ${y}`,
+    active: 'Ativo', none: (y: number) => `Sem orçamento para ${y}.`,
+    derived: (y: number, pct: number) => `Repetido de ${y}${pct ? ` com reajuste de ${String(pct).replace('.', ',')}%` : ''}`,
+    lines: (n: number) => `${n} linha${n === 1 ? '' : 's'}`, balanceMonthly: 'saldo planejado por mês',
+    adjust: 'Reajuste (%)', repeat: (y: number) => `Repetir ${y}`, fromScratch: 'Começar do zero',
+    repeated: (from: number, to: number) => `Orçamento ${to} criado a partir de ${from}.`,
+    byCategory: 'Por categoria', monthlyHint: 'Valores por mês. Ano sem orçamento fica "sem orçamento".', category: 'Categoria', avg: 'Média 12 meses',
+    byMonth: 'Exceções por mês', overridesHint: (v: string) => `Deixe em branco o mês que usa o valor mensal (${v}).`,
+    overridesSaved: 'Exceções por mês salvas.', invalid: (m: string) => `Valor inválido em ${m}.`,
+    totals: 'Totais planejados', perMonth: 'Por mês', perYear: 'No ano', balance: 'Saldo planejado',
+  },
+  cmp: {
+    title: 'Comparativo', planned: 'Planejado', variation: 'Variação', investNet: 'Investimentos (líquido)',
+    range: (a: string, as: string, ae: string, b: string, bs: string, be: string) => `${a}: ${as} a ${ae} · ${b}: ${bs} a ${be}`,
+    noBudget: (y: number) => `Sem orçamento para ${y}: a coluna Planejado fica vazia. Crie em Planejamento.`,
+    emptyBlock: 'Nada lançado nos dois períodos.',
   },
   rec: {
     title: 'Faturas do período', add: '+ Nova fatura', newTitle: 'Nova fatura',
