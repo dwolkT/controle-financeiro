@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { goTab, loadError, profile, ready, saveSettings, setTheme, settings, SOON_TABS, tab, TABS, theme, toast, type Tab } from './state';
+import { goTab, loadError, profile, ready, saveSettings, setTheme, settings, SOON_TABS, tab, TABS, theme, type Tab } from './state';
 import { applyUpdate, canInstall, install, isIos, isStandalone, needRefresh } from './pwa';
 import { Toasts } from './components/Toasts';
 import { ConfirmHost } from './components/Confirm';
@@ -7,6 +7,7 @@ import { Modal } from './components/Modal';
 import { Soon } from './components/Soon';
 import { SyncStatus } from './components/SyncStatus';
 import { AccountLock } from './components/AccountLock';
+import { ImportScreen, openImport } from './screens/Import';
 import { syncState } from './sync';
 import { Dashboard } from './screens/Dashboard';
 import { Categories } from './screens/Categories';
@@ -64,8 +65,7 @@ function TopBar() {
       </div>
       <div class="top-actions">
         <SyncStatus />
-        <button type="button" class="btn sm" aria-describedby="ns-soon" onClick={() => toast(t.top.newStatementSoon)}>{t.top.newStatement}</button>
-        <span id="ns-soon" class="sr-only">{t.top.newStatementSoon}</span>
+        <button type="button" class="btn sm" onClick={openImport}>{t.top.newStatement}</button>
         {canInstall.value && <button type="button" class="btn sm" onClick={install}>{t.top.install}</button>}
         {showIos && <button type="button" class="btn sm" onClick={() => setIosHelp(true)}>{t.top.install}</button>}
         <button type="button" class="btn icon" data-testid="theme-toggle" aria-label={dark ? t.top.themeLight : t.top.themeDark} title={dark ? t.top.themeLight : t.top.themeDark}
@@ -97,6 +97,7 @@ export function App() {
           <Screen which={tab.value} />
         </div>
       </main>
+      <ImportScreen />
       <AccountLock />
       <Toasts />
       <ConfirmHost />

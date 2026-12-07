@@ -3,9 +3,11 @@
 import { batch, computed, signal } from '@preact/signals';
 import type { Account, Calendar, Category, Id, PeriodKey, Transaction } from '../domain/types';
 import { alive } from '../domain/types';
-import { DEFAULT_CATEGORIES, indexCategories } from '../domain/categories';
+import { DEFAULT_CATEGORIES, indexCategories, missingDefaults } from '../domain/categories';
 import { currentPeriod, DEFAULT_CALENDAR } from '../domain/periods';
 import { newId, nowIso } from '../domain/ids';
+import { today } from '../domain/dates';
+import { stalePlanned } from '../domain/cleanup';
 import { IdbRepository, type Profile, type Repository, type Settings, type StoreName, type Stores } from '../storage/repository';
 import { t } from '../i18n/pt-BR';
 
@@ -121,7 +123,9 @@ export async function reload() {
 export async function seedIfEmpty(r: Repository) {
   if (!(await r.getMeta('profile'))) await r.setMeta('profile', { user_id: newId('usr'), display_name: '' });
   if (!(await r.getMeta('calendar'))) await r.setMeta('calendar', DEFAULT_CALENDAR);
-  if (!(await r.all('categories')).length) await r.put('categories', DEFAULT_CATEGORIES);
+  const cats = await r.all('categories');
+  if (!cats.length) await r.put('categories', DEFAULT_CATEGORIES);
+  else { const add = missingDefaults(cats, nowIso()); if (add.length) await r.put('categories', add); }
 }
 
 export async function init(r: Repository = new IdbRepository()) {
@@ -131,6 +135,7 @@ export async function init(r: Repository = new IdbRepository()) {
     await reload();
     period.value = currentPeriod(calendar.value);
     ready.value = true;
+    await cleanupPlanned();
   } catch (e) {
     console.error(e);
     loadError.value = t.err.load;
@@ -154,4 +159,15 @@ export async function saveSettings(s: Settings) {
   try { await repo.setMeta('settings', s); } catch (e) { toastError(e); return false; }
   settings.value = s;
   return true;
+}
+
+/** 6.3.5: ao abrir, previstos de período encerrado ou já realizados saem (exclusão lógica), com Desfazer. */
+export async function cleanupPlanned(day = today()) {
+  const stale = stalePlanned(transactions.value, calendar.value, day);
+  if (!stale.length) return 0;
+  const at = nowIso();
+  if (!(await save('transactions', stale.map(x => ({ ...x, deleted_at: at, updated_at: at }))))) return 0;
+  await saveSettings({ ...settings.value, lastCleanup: { at, count: stale.length } });
+  toast(t.imp.cleanup(stale.length), { undo: () => { const u = nowIso(); save('transactions', stale.map(x => ({ ...x, deleted_at: null, updated_at: u }))); } });
+  return stale.length;
 }

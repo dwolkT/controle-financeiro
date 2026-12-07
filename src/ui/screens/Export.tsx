@@ -2,7 +2,7 @@ import { useRef, useState } from 'preact/hooks';
 import { makeBackup, restoreBackup } from '../../storage/backup';
 import { today } from '../../domain/dates';
 import { ask } from '../components/Confirm';
-import { period, profile, reload, repo, saveProfile, toast, toastError, calendar } from '../state';
+import { period, profile, reload, repo, saveProfile, settings, toast, toastError, calendar } from '../state';
 import { currentPeriod } from '../../domain/periods';
 import { canInstall, install, isIos, isStandalone, persisted } from '../pwa';
 import { t } from '../../i18n/pt-BR';
@@ -81,6 +81,11 @@ export function Export() {
           : isIos() && <p class="hint"><strong>{t.pwa.iosTitle}:</strong> {t.pwa.iosSteps}</p>)}
       </section>
 
+      {(() => {
+        const c = settings.value.lastCleanup;
+        return c && Date.now() - Date.parse(c.at) < 7 * 86_400_000
+          ? <p class="hint" data-testid="cleanup-note">{t.imp.cleanupNote(c.count, new Date(c.at).toLocaleDateString('pt-BR'))}</p> : null;
+      })()}
       <p class="hint">{t.exp.soon}</p>
       <p class="hint">{t.exp.version(__APP_VERSION__)}</p>
     </div>

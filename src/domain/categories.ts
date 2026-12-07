@@ -30,6 +30,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
   sub('cat_sys_casa', 'cat_sys_casa_diarista', 'diarista', 'Diarista'),
   sub('cat_sys_casa', 'cat_sys_casa_esocial', 'esocial', 'eSocial'),
   sub('cat_sys_casa', 'cat_sys_casa_manutencao', 'manutencao', 'Manutenção'),
+  sub('cat_sys_casa', 'cat_sys_casa_financiamento', 'financiamento_imobiliario', 'Financiamento imobiliário'),
   top('cat_sys_aliment', 'alimentacao', 'Alimentação', 'expense', '#C2410C'),
   sub('cat_sys_aliment', 'cat_sys_aliment_mercado', 'mercado', 'Mercado'),
   sub('cat_sys_aliment', 'cat_sys_aliment_restaurante', 'restaurante', 'Restaurante'),
@@ -64,6 +65,12 @@ export const DEFAULT_CATEGORIES: Category[] = [
     { aliases: ['Pagamento Efetuado', 'Pagamento Débito Automático'] }),
 ];
 export const FALLBACK_CATEGORY = 'cat_sys_outros';
+
+/** Categorias padrão que surgiram em versões novas e ainda não existem neste aparelho (as excluídas continuam excluídas). */
+export const missingDefaults = (cats: Category[], now: string) => {
+  const have = new Set(cats.map(c => c.id));
+  return DEFAULT_CATEGORIES.filter(c => !have.has(c.id) && (!c.parent_id || have.has(c.parent_id))).map(c => ({ ...c, created_at: now, updated_at: now }));
+};
 
 export type CatIndex = Map<Id, Category>;
 export const indexCategories = (cats: Category[]): CatIndex => new Map(cats.map(c => [c.id, c]));

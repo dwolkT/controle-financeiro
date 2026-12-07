@@ -1,5 +1,43 @@
 # Changelog
 
+## 2.2.0 (dezembro de 2026): importação de extratos (fase 2) e trava de conta
+- **Trava de conta por aparelho:**
+  - O aparelho fica vinculado à conta Microsoft do primeiro login.
+  - Se outra pessoa entrar nele, nada é sincronizado. O app oferece "Baixar backup", "Limpar e entrar" ou "Cancelar e sair".
+- **"+ Novo extrato"** abre a importação. A ordem é sempre ler → normalizar → revisar → salvar.
+- **Leitores:**
+  - CSV e TXT, com separador detectado e leitura em UTF-8 ou Windows-1252;
+  - XLSX, com leitor próprio e sem dependência;
+  - PDF com texto, pelo pdf.js carregado sob demanda;
+  - texto colado e arrastar e soltar.
+- **Normalizadores:**
+  - Itaú, extrato da conta corrente em TXT (`dd/mm/aaaa;descrição;valor`);
+  - fatura em XLSX ou CSV com colunas Data / Lançamento / Parcelamento / Valor, lendo do arquivo o vencimento, o total impresso e o final do cartão;
+  - texto livre, uma linha por lançamento ou em blocos.
+- **Regras em código:**
+  - 6.4.2: compra do cartão vira despesa.
+  - 6.4.3: "Pagamento Efetuado" é ignorado.
+  - 6.4.4: regra dos 40 dias, com "(orig. dd/mm/aaaa)".
+  - 6.4.6: "(parcela 03/10)".
+  - Total da fatura conferido com o impresso.
+- **Duplicidade e previsto (6.3):**
+  - Classifica cada linha em igual, parecido ou previsto correspondente.
+  - A contagem é por linha: linhas idênticas legítimas não se fundem e reimportar dá zero novos.
+  - Linhas futuras entram como previsto.
+  - O previsto correspondente é promovido, mantendo o id.
+  - Ao abrir o app, previstos antigos são limpos, com Desfazer.
+- **Devolução pareada** (DEV PAG BOL + PAG BOLETO no mesmo dia): o par fica fora dos totais.
+- **Categorização sem IA,** nesta ordem:
+  - histórico ("como em …");
+  - palavras-chave padrão (salário, rendimentos, IPTU, luz, pagamento de cartão, PGBL, farmácia, restaurante…);
+  - apelidos da categoria;
+  - Outros.
+- **Revisão:**
+  - marcado = importa;
+  - tudo é editável e as linhas aparecem 200 por vez;
+  - resumo ao salvar, com Desfazer.
+- Nova subcategoria padrão: Casa › Financiamento imobiliário.
+
 ## 2.1.1 (dezembro de 2026)
 - Exportar → Sincronização mostra o caminho real da pasta no OneDrive e o link "Abrir pasta no OneDrive".
 
