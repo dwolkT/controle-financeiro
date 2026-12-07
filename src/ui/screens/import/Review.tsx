@@ -1,19 +1,20 @@
 import { useMemo, useState } from 'preact/hooks';
-import type { Transaction } from '../../../domain/types';
+import type { Invoice, Transaction } from '../../../domain/types';
 import { subcategoriesOf, topCategories } from '../../../domain/categories';
 import { fmtDateBr } from '../../../domain/dates';
 import { fmtMoney, toInput } from '../../../domain/money';
-import { nowIso } from '../../../domain/ids';
+import { newId, nowIso } from '../../../domain/ids';
+import { addPart, findInvoice } from '../../../domain/invoices';
 import { parseAmount } from '../../../import/table';
 import { commit, type Prepared, type ReviewRow } from '../../../import';
-import { calendar, liveCategories, period, profile, save, toast } from '../../state';
+import { calendar, invoices, liveCategories, period, profile, save, toast } from '../../state';
 import { periodOf } from '../../../domain/periods';
 import { t } from '../../../i18n/pt-BR';
 
 const PAGE = 200;
 
 /** Revisão: marcado = importa. Igual/parecido vêm desmarcados; previsto correspondente promove o previsto. */
-export function Review(props: { prepared: Prepared; accountId: string; accountName: string; isCard: boolean; onBack: () => void; onDone: () => void }) {
+export function Review(props: { prepared: Prepared; accountId: string; accountName: string; isCard: boolean; dueDate: string | null; onBack: () => void; onDone: () => void }) {
   const { prepared } = props;
   const cats = liveCategories.value;
   const tops = useMemo(() => topCategories(cats), [cats]);
@@ -31,16 +32,29 @@ export function Review(props: { prepared: Prepared; accountId: string; accountNa
     if (bad.size) return;
     setSaving(true);
     try {
-      const res = commit(rows, { accountId: props.accountId, ownerId: profile.value.user_id, now: nowIso() });
+      const now = nowIso();
+      const due = props.isCard ? props.dueDate : null;
+      const prevInv = due ? findInvoice(invoices.value, props.accountId, due) : undefined;
+      const res = commit(rows, { accountId: props.accountId, ownerId: profile.value.user_id, now, ...(due ? { invoiceId: prevInv?.id ?? newId('ivc') } : {}) });
       const before = res.promotes.map(p => rows.find(r => r.match?.tx.id === p.id)!.match!.tx);
-      if (!(await save('transactions', [...res.creates, ...res.promotes]))) return;
+      const linkedBefore = res.links.map(l => rows.find(r => r.match?.tx.id === l.id)!.match!.tx);
+      const touched = [...res.creates, ...res.promotes, ...res.links].some(x => x.invoice_id);
+      // 6.4.1: cria a fatura (cartão, vencimento) ou soma esta importação como mais uma parte
+      const inv: Invoice | null = due && touched ? addPart(prevInv, {
+        accountId: props.accountId, due, now, id: [...res.creates, ...res.promotes, ...res.links].find(x => x.invoice_id)!.invoice_id,
+        part: { batch_id: res.batchId, source_file: [...new Set(rows.map(r => r.source))].join(', ').slice(0, 200), amount_minor: Math.max(0, res.invoice_minor), imported_at: now },
+      }) : null;
+      if (!(await save('transactions', [...res.creates, ...res.promotes, ...res.links]))) return;
+      if (inv && !(await save('invoices', [inv]))) return;
       const dates = [...res.creates, ...res.promotes].filter(x => x.status === 'posted').map(x => x.posted_date).sort();
       if (dates.length) period.value = periodOf(dates[dates.length - 1], calendar.value);
-      toast(t.imp.done(res.created, res.promoted, res.ignoredDup), {
+      toast(t.imp.done(res.created, res.promoted, res.ignoredDup) + (inv ? ` ${t.imp.invoiceSaved(fmtDateBr(inv.due_date), fmtMoney(inv.total_minor))}` : ''), {
         undo: async () => {
           const at = nowIso();
-          const undone: Transaction[] = [...res.creates.map(c => ({ ...c, deleted_at: at, updated_at: at })), ...before.map(b => ({ ...b, updated_at: at }))];
-          if (await save('transactions', undone)) toast(t.imp.undoImport(res.created + res.promoted));
+          const undone: Transaction[] = [...res.creates.map(c => ({ ...c, deleted_at: at, updated_at: at })), ...[...before, ...linkedBefore].map(b => ({ ...b, updated_at: at }))];
+          if (!(await save('transactions', undone))) return;
+          if (inv) await save('invoices', [prevInv ? { ...prevInv, updated_at: at } : { ...inv, deleted_at: at, updated_at: at }]);
+          toast(t.imp.undoImport(res.created + res.promoted));
         },
       });
       props.onDone();

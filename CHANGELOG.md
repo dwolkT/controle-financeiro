@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.4.0 (dezembro de 2026): faturas de cartão e Conciliação (fase 3)
+- **Faturas (6.4):**
+  - Ao salvar a importação de uma fatura de cartão, o app cria a fatura (cartão, vencimento) ou soma a importação como mais uma parte. Nunca sobrescreve.
+  - Os lançamentos da fatura ficam ligados a ela. As parcelas das próximas faturas (previsto) não entram.
+  - Fatura importada antes desta versão: importe o arquivo de novo. Nada duplica, os lançamentos existentes são ligados e a fatura é criada.
+  - Desfazer a importação também desfaz a fatura.
+- **Aba Conciliação (6.5):**
+  - Uma linha por fatura do período, pelo vencimento.
+  - Total editável: editar marca "editado à mão"; "Usar o calculado" volta à soma das importações.
+  - O pagamento é escolhido à mão entre os candidatos:
+    - saídas em contas que não são cartão, com a subcategoria "Pagto Cartão de Crédito" ou com "Pagamento Efetuado" ou "Débito Automático" no texto;
+    - o débito agendado (previsto) também vale;
+    - um pagamento não fica em duas faturas;
+    - ordem: valor igual (±R$ 1,00), depois a data mais perto do vencimento, depois o que cita o nome do cartão.
+  - Mostra pago, diferença e estado: sem pagamento, conferida (diferença menor que R$ 1,00) ou divergente.
+  - "+ Nova fatura" cria uma fatura à mão, para cartão sem arquivo. "Excluir fatura" tem Desfazer.
+- Casos de ouro 5 e 9 nos testes; e2e da Conciliação em claro e escuro, celular e desktop.
+
 ## 2.3.0 (dezembro de 2026): fatura do cartão em PDF
 - **PDF com duas colunas:** o leitor separa as colunas da página. Cada compra fica numa linha; antes, duas compras lado a lado viravam uma linha só.
 - **Normalizador da fatura do Itaú em PDF:**
@@ -146,7 +164,6 @@
 
 ### Ficou de fora (de propósito)
 - **Fase 2:** importação de extratos (OFX, CSV e XLSX do Itaú), deduplicação e regras de categorização. "+ Novo extrato" só avisa.
-- **Fase 3:** faturas de cartão e Conciliação.
 - **Fase 4:** Planejamento (orçamento anual, "Repetir ano anterior") e Comparativo. A coluna "planejado" do Painel já está pronta.
 - **Fase 5:** Despesas comuns (visão da casa, plano anual, acerto de Pix). A marcação "despesa comum" já funciona.
 - **Fase 6:** sincronização com o OneDrive. Cada pessoa grava só na pasta do app no próprio OneDrive (`Files.ReadWrite.AppFolder`) e só lê o que a outra compartilhou (`Files.Read.All`). Junto vem o padrão v1.2.

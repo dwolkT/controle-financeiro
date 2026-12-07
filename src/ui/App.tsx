@@ -13,10 +13,11 @@ import { Dashboard } from './screens/Dashboard';
 import { Categories } from './screens/Categories';
 import { Accounts } from './screens/Accounts';
 import { Periods } from './screens/Periods';
+import { Reconcile } from './screens/Reconcile';
 import { Export } from './screens/Export';
 import { t } from '../i18n/pt-BR';
 
-const SOON_TEXT: Partial<Record<Tab, string>> = { planning: t.soon.planning, compare: t.soon.compare, reconcile: t.soon.reconcile, common: t.soon.common };
+const SOON_TEXT: Partial<Record<Tab, string>> = { planning: t.soon.planning, compare: t.soon.compare, common: t.soon.common };
 
 function Screen({ which }: { which: Tab }) {
   switch (which) {
@@ -24,6 +25,7 @@ function Screen({ which }: { which: Tab }) {
     case 'categories': return <Categories />;
     case 'accounts': return <Accounts />;
     case 'periods': return <Periods />;
+    case 'reconcile': return <Reconcile />;
     case 'export': return <Export />;
     default: return <Soon text={SOON_TEXT[which]!} />;
   }

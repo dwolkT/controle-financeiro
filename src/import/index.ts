@@ -120,20 +120,39 @@ export function prepare(inp: PrepareInput): Prepared {
   return out;
 }
 
-export interface CommitCtx { accountId: Id; ownerId: Id; now: string; batchId?: Id }
-export interface CommitResult { creates: Transaction[]; promotes: Transaction[]; created: number; promoted: number; ignoredDup: number; unchecked: number; batchId: Id }
+/** invoiceId: fatura de cartão (6.4) a que os lançamentos desta fatura (não os das próximas) ficam ligados. */
+export interface CommitCtx { accountId: Id; ownerId: Id; now: string; batchId?: Id; invoiceId?: Id }
+/**
+ * links: lançamentos que já existiam (linha desmarcada por ser igual ou parecida) e ainda não tinham fatura: passam a ter.
+ * invoice_minor: quanto esta importação soma na fatura (positivo = devido ao cartão): os lançamentos ligados agora.
+ */
+export interface CommitResult {
+  creates: Transaction[]; promotes: Transaction[]; links: Transaction[]; invoice_minor: number;
+  created: number; promoted: number; ignoredDup: number; unchecked: number; batchId: Id;
+}
 
 /** Monta o que será gravado. Linhas marcadas viram lançamentos novos; as que casam com previsto promovem o previsto. */
 export function commit(rows: ReviewRow[], ctx: CommitCtx): CommitResult {
   const batchId = ctx.batchId ?? newId('bat');
-  const creates: Transaction[] = [], promotes: Transaction[] = [];
-  let ignoredDup = 0, unchecked = 0;
+  const creates: Transaction[] = [], promotes: Transaction[] = [], links: Transaction[] = [];
+  let ignoredDup = 0, unchecked = 0, invoice_minor = 0;
+  const inv = (r: ReviewRow) => (ctx.invoiceId && !r.future && r.status === 'posted' ? { invoice_id: ctx.invoiceId } : {});
+  const counts = (r: ReviewRow) => { if (inv(r).invoice_id && !r.excluded) invoice_minor -= r.amount_minor; };
   for (const r of rows) {
-    if (!r.include) { if (r.match || r.dupOfRow != null) ignoredDup++; else unchecked++; continue; }
+    if (!r.include) {
+      if (r.match || r.dupOfRow != null) ignoredDup++; else unchecked++;
+      const old = r.match && r.match.kind !== 'planned' ? r.match.tx : null;
+      if (old && inv(r).invoice_id && !old.invoice_id && !old.deleted_at) {
+        links.push({ ...old, invoice_id: ctx.invoiceId, updated_at: ctx.now });
+        if (!old.excluded) invoice_minor -= old.amount_minor;
+      }
+      continue;
+    }
     const description = r.description.trim().slice(0, 200) || r.description_raw.slice(0, 200);
+    counts(r);
     if (r.match?.kind === 'planned') {
       const p = promote(r.match.tx, { ...r, description }, ctx.now);
-      promotes.push({ ...p, category_id: r.category_id, subcategory_id: r.subcategory_id, ...(r.excluded ? { excluded: true } : {}) });
+      promotes.push({ ...p, category_id: r.category_id, subcategory_id: r.subcategory_id, ...(r.excluded ? { excluded: true } : {}), ...inv(r) });
       continue;
     }
     creates.push({
@@ -141,10 +160,10 @@ export function commit(rows: ReviewRow[], ctx: CommitCtx): CommitResult {
       posted_date: r.date, ...(r.purchase_date ? { purchase_date: r.purchase_date } : {}),
       description, description_raw: r.description_raw, amount_minor: r.amount_minor, currency: 'BRL', status: r.status,
       category_id: r.category_id, subcategory_id: r.subcategory_id,
-      ...(r.installment ? { installment: r.installment } : {}), ...(r.excluded ? { excluded: true } : {}),
+      ...(r.installment ? { installment: r.installment } : {}), ...(r.excluded ? { excluded: true } : {}), ...inv(r),
       import: { batch_id: batchId, source_file: r.source.slice(0, 200), content_hash: contentHash(`${ctx.accountId}|${r.date}|${normDesc(r.description)}|${r.amount_minor}`) },
       created_at: ctx.now, updated_at: ctx.now,
     });
   }
-  return { creates, promotes, created: creates.length, promoted: promotes.length, ignoredDup, unchecked, batchId };
+  return { creates, promotes, links, invoice_minor, created: creates.length, promoted: promotes.length, ignoredDup, unchecked, batchId };
 }

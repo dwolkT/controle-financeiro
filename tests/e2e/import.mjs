@@ -114,6 +114,37 @@ async function run(width, theme) {
   await dlg.getByRole('button', { name: /Importar 138 lançamentos/ }).click();
   await dlg.waitFor({ state: 'hidden' });
 
+  // ---------- Conciliação (6.5): a fatura importada e o pagamento na conta corrente ----------
+  await page.locator('.toast').first().waitFor({ state: 'detached', timeout: 15000 }).catch(() => {});
+  await page.getByRole('tab', { name: /Conciliação/ }).click();
+  await page.getByLabel('Mês', { exact: true }).selectOption('8');
+  await page.getByLabel('Ano', { exact: true }).selectOption('2026');
+  const inv = page.getByTestId('invoice');
+  await inv.first().waitFor();
+  ok(await inv.count() === 1, `${tag}: uma fatura (XLSX e PDF da mesma fatura não duplicam)`);
+  ok(await inv.getByLabel(/Total da fatura/).inputValue() === '10346,90', `${tag}: total da fatura = soma da importação`);
+  ok((await inv.getByTestId('invoice-total-src').innerText()).includes('1 importação'), `${tag}: uma parte só`);
+  ok((await inv.innerText()).includes('74 lançamentos ligados'), `${tag}: 74 lançamentos ligados à fatura`);
+  ok(await inv.getByTestId('invoice-state').innerText() === 'sem pagamento', `${tag}: estado inicial sem pagamento`);
+  const pay = inv.getByLabel(/^Pagamento/);
+  const opts = await pay.locator('option').allInnerTexts();
+  ok(opts.length >= 4 && opts[1].includes('PERS BLACK') && opts[1].startsWith('06/08/2026 (previsto)'), `${tag}: candidatos do extrato, o mais perto do vencimento primeiro (${opts[1]})`);
+  await pay.selectOption({ index: 1 });
+  await page.waitForFunction(() => document.querySelector('[data-testid=invoice]')?.dataset.state === 'diverge');
+  ok((await inv.getByTestId('invoice-paid').innerText()).includes('7.632,01'), `${tag}: pago = valor do pagamento vinculado`);
+  ok((await inv.getByTestId('invoice-diff').innerText()).includes('2.714,89'), `${tag}: diferença calculada (divergente)`);
+  await page.screenshot({ path: path.join(SHOTS, `conciliacao-${tag}.png`) });
+  await inv.getByLabel(/Total da fatura/).fill('7.632,50');
+  await inv.getByLabel(/Total da fatura/).press('Enter');
+  await page.waitForFunction(() => document.querySelector('[data-testid=invoice]')?.dataset.state === 'ok');
+  ok((await inv.getByTestId('invoice-total-src').innerText()).includes('editado à mão'), `${tag}: total editado à mão (total_manual) e conferida com |dif| < R$ 1,00`);
+  await inv.getByRole('button', { name: /Usar o calculado/ }).click();
+  await page.waitForFunction(() => document.querySelector('[data-testid=invoice]')?.dataset.state === 'diverge');
+  ok(await inv.getByLabel(/Total da fatura/).inputValue() === '10346,90', `${tag}: "Usar o calculado" volta à soma das partes`);
+  if (width < 600) ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), `${tag}: Conciliação sem rolagem horizontal`);
+  await page.screenshot({ path: path.join(SHOTS, `conciliacao-${tag}-fim.png`) });
+  await page.getByRole('tab', { name: /Painel/ }).click();
+
   // ---------- texto colado: 500 linhas ----------
   await open();
   const lines = Array.from({ length: 500 }, (_, i) => `${String(1 + (i % 28)).padStart(2, '0')}/11/2026\tLOJA TESTE ${i}\t\tR$ ${i + 1},00`).join('\n');

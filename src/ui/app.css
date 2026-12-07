@@ -237,3 +237,20 @@ table.review tr.off td.sel { opacity: 1; }
   table.review .amt-in { width: 7rem; }
   table.review tr[aria-selected='true'] td { background: none; }
 }
+
+/* Conciliação (6.5) */
+.inv-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.invoice { border: 1px solid var(--line); border-radius: var(--r-2, 10px); padding: var(--s-3); display: grid; gap: var(--s-3); }
+.invoice[data-state='ok'] { border-left: 4px solid var(--income); }
+.invoice[data-state='diverge'] { border-left: 4px solid var(--expense); }
+.inv-head { display: flex; gap: var(--s-3); align-items: flex-start; }
+.inv-head .meta { font-size: .8125rem; color: var(--text-3); }
+.inv-grid { display: grid; gap: var(--s-3); grid-template-columns: 1fr; }
+@media (min-width: 900px) { .inv-grid { grid-template-columns: minmax(160px, 220px) minmax(0, 1fr) auto; align-items: start; } }
+.inv-grid .field small { font-size: .75rem; }
+.inv-nums { display: flex; gap: var(--s-4); margin: 0; }
+.inv-nums dt { font-size: .8125rem; font-weight: 600; color: var(--text-2); }
+.inv-nums dd { margin: var(--s-1) 0 0; font-size: 1.0625rem; min-width: 7ch; }
+.tag.state-ok { background: color-mix(in srgb, var(--income) 14%, transparent); color: var(--income); border-color: transparent; }
+.tag.state-diverge { background: color-mix(in srgb, var(--expense) 12%, transparent); color: var(--expense); border-color: transparent; }
+button.link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; font: inherit; cursor: pointer; }

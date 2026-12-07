@@ -8,7 +8,7 @@ PWA pessoal e da casa (pt-BR) para iPhone, iPad e Windows. Local-first: os dados
 | `npm install` | instala as dependências |
 | `npm run dev` | servidor de desenvolvimento (sem service worker) |
 | `npm run build` | checa tipos e gera `dist/` (PWA com pré-cache completo) |
-| `npm test` | testes de unidade (Vitest): regras de domínio, casos de ouro 1, 2, 7, 8, 10 e 13, repositório |
+| `npm test` | testes de unidade (Vitest): regras de domínio, casos de ouro 1, 2, 5, 7, 8, 9, 10 e 13, repositório |
 | `npm run lint` | TypeScript estrito + ESLint (proíbe `alert`/`confirm`/`prompt`) |
 | `npm run e2e` | Playwright no build: 390 e 1280 px, claro e escuro, casos 7 e 10, offline, tema sem piscar; capturas em `tests/e2e/shots/` |
 | `npm run seed:perf` | 10.000 lançamentos; mede a abertura do Painel (meta < 2 s) |

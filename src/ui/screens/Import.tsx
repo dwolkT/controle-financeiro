@@ -89,7 +89,7 @@ function ImportPage({ onClose }: { onClose: () => void }) {
       </header>
       <div class="page-body">
         {prepared ? (
-          <Review prepared={prepared} accountId={accountId} accountName={acc?.name ?? ''} isCard={isCard}
+          <Review prepared={prepared} accountId={accountId} accountName={acc?.name ?? ''} isCard={isCard} dueDate={isCard ? due : null}
             onBack={() => setPrepared(null)} onDone={onClose} />
         ) : !accs.length ? (
           <section class="card stack">

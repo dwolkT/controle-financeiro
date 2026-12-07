@@ -1,10 +1,10 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { Account, Budget, Calendar, Category, Movement, Plan, Position, Transaction } from '../domain/types';
+import type { Account, Budget, Calendar, Category, Invoice, Movement, Plan, Position, Transaction } from '../domain/types';
 import { assertRecord, type Def } from './validate';
 
 // Repositório local (IndexedDB): um store por tipo do schema, mais `meta` (calendário, perfil e configurações).
 
-export type Invoice = { id: string; [k: string]: unknown };
+export type { Invoice };
 export interface Stores {
   transactions: Transaction; accounts: Account; categories: Category; invoices: Invoice; budgets: Budget;
   plans: Plan; positions: Position; movements: Movement;

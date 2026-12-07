@@ -128,6 +128,22 @@ export interface Account extends Audit {
   co_owner_user_ids?: Id[];
 }
 
+export interface InvoicePart { batch_id?: Id; source_file?: string; amount_minor: number; imported_at?: Timestamp }
+/** 6.4: fatura de cartão, uma por (cartão, vencimento). Estado, pago e diferença são derivados. */
+export interface Invoice extends Audit {
+  id: Id;
+  account_id: Id;
+  settlement_account_id?: Id;
+  due_date: DateStr;
+  closing_date?: DateStr;
+  total_minor: number;
+  total_manual?: boolean;
+  parts?: InvoicePart[];
+  payment?: { transaction_id: Id; linked_at?: Timestamp };
+  notes?: string;
+  visibility?: Visibility;
+}
+
 export interface Share { user_id: Id; share_pct: number }
 export interface PlanItem {
   id: Id; label: string; origin?: 'history' | 'manual'; category_id?: Id; subcategory_id?: Id | null;
@@ -161,7 +177,7 @@ export interface AccountsFile extends Envelope { kind: 'accounts'; accounts: Acc
 export interface PlansFile extends Envelope { kind: 'plans'; plans: Plan[] }
 export interface PeriodsFile extends Envelope { kind: 'periods'; calendar: Calendar }
 export interface HouseholdFile extends Envelope { kind: 'household'; household: Household }
-export interface InvoicesFile extends Envelope { kind: 'invoices'; invoices: (Audit & { id: Id; visibility?: Visibility; [k: string]: unknown })[] }
+export interface InvoicesFile extends Envelope { kind: 'invoices'; invoices: Invoice[] }
 export type Budget = Audit & { id: Id; visibility?: Visibility; [k: string]: unknown };
 export interface BudgetsFile extends Envelope { kind: 'budgets'; budgets: Budget[] }
 

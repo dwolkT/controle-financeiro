@@ -323,3 +323,42 @@ describe('fatura do cartão do Itaú (PDF, duas colunas)', async () => {
     expect(parseDate('10/08', '2026-08-06', '2026-08-11')).toBe('2026-08-10');
   });
 });
+
+describe('fatura (6.4): a importação liga os lançamentos e soma a parte', () => {
+  const due = '2026-08-06';
+  const pdfSrc = (): Source => { const s = readFileSync(path.join(FIX, 'fatura-cartao-pdf.txt'), 'utf8').trim(); return { name: 'fatura-cartao.pdf', kind: 'pdf', text: s, rows: s.split('\n').map(l => l.split('\t')) }; };
+  const ctx = { accountId: ACC, ownerId: 'usr_teste0001', now: '2026-12-07T12:00:00.000Z', invoiceId: 'ivc_teste0001' };
+
+  it('fatura XLSX: os 74 ligados à fatura e a parte = total impresso', async () => {
+    const res = commit(prepare(base({ sources: [await xlsx('fatura-cartao.xlsx')], isCard: true, dueDate: due })).rows, ctx);
+    expect(res.creates.filter(x => x.invoice_id === 'ivc_teste0001')).toHaveLength(74);
+    expect(res.invoice_minor).toBe(1034690);
+    expect(res.links).toEqual([]);
+  });
+  it('PDF: as parcelas das próximas faturas (previsto) não entram na fatura atual', () => {
+    const res = commit(prepare(base({ sources: [pdfSrc()], isCard: true, dueDate: due })).rows, ctx);
+    expect(res.creates.filter(x => x.status === 'planned').every(x => !x.invoice_id)).toBe(true);
+    expect(res.invoice_minor).toBe(1034690);
+  });
+  it('reimportar a mesma fatura já ligada não soma nada', async () => {
+    const first = commit(prepare(base({ sources: [await xlsx('fatura-cartao.xlsx')], isCard: true, dueDate: due })).rows, ctx);
+    const again = commit(prepare(base({ sources: [pdfSrc()], isCard: true, dueDate: due, existing: first.creates })).rows, ctx);
+    expect(again.links).toEqual([]);
+    expect(again.invoice_minor).toBe(0);
+  });
+  it('fatura importada antes da v2.4 (sem fatura): reimportar liga os lançamentos existentes e cria a parte', async () => {
+    const old = save(prepare(base({ sources: [await xlsx('fatura-cartao.xlsx')], isCard: true, dueDate: due })).rows);
+    expect(old.creates.every(x => !x.invoice_id)).toBe(true);
+    const again = commit(prepare(base({ sources: [await xlsx('fatura-cartao.xlsx')], isCard: true, dueDate: due, existing: old.creates })).rows, ctx);
+    expect(again.creates).toEqual([]);
+    expect(again.links).toHaveLength(74);
+    expect(again.links.every(x => x.invoice_id === 'ivc_teste0001')).toBe(true);
+    expect(again.invoice_minor).toBe(1034690);
+  });
+  it('extrato de conta corrente não liga nada a fatura', () => {
+    const src = fromText(readFileSync(path.join(FIX, 'Extrato_Conta_Corrente-010820261221.txt'), 'latin1'), 'Extrato_Conta_Corrente-010820261221.txt');
+    const res = commit(prepare(base({ sources: [src] })).rows, { ...ctx, invoiceId: undefined });
+    expect(res.creates.some(x => x.invoice_id)).toBe(false);
+    expect(res.invoice_minor).toBe(0);
+  });
+});
