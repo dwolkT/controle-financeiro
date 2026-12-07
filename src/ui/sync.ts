@@ -7,7 +7,8 @@ import { afterWrite, profile, reload, repo, toast } from './state';
 import { t } from '../i18n/pt-BR';
 
 export type SyncStatus = 'off' | 'signedOut' | 'idle' | 'syncing' | 'offline' | 'error';
-export const syncState = signal<{ status: SyncStatus; lastAt?: string; error?: string; pending: number; user?: SignedIn }>({ status: 'off', pending: 0 });
+export interface FolderInfo { name: string; path: string; webUrl: string }
+export const syncState = signal<{ status: SyncStatus; lastAt?: string; error?: string; pending: number; user?: SignedIn; folder?: FolderInfo }>({ status: 'off', pending: 0 });
 
 let running = false, again = false, timer: ReturnType<typeof setTimeout> | undefined;
 const drive = new GraphDrive(getToken);
@@ -51,6 +52,7 @@ export async function runSync(opts: { manual?: boolean; first?: boolean } = {}) 
     const res = await syncOnce({ repo, drive, owner, appVersion: __APP_VERSION__ });
     if (res.received) await reload();
     set({ status: 'idle', lastAt: new Date().toISOString(), pending: await pendingCount(repo) });
+    if (!syncState.value.folder) drive.folderInfo().then(folder => set({ folder }), () => {});   // só informativo
     if (opts.manual || ((opts.first) && (res.received || res.sent))) toast(t.sync.done(res.received, res.sent));
   } catch (e) {
     console.warn('sincronização', e);

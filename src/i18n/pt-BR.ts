@@ -99,7 +99,9 @@ export const t = {
   },
   sync: {
     title: 'Sincronização', signIn: 'Entrar com a conta Microsoft', signOut: 'Sair', now: 'Sincronizar agora',
-    hint: 'Seus dados ficam numa pasta só deste app no seu OneDrive (Aplicativos › Controle Financeiro). O app não vê os outros arquivos do seu OneDrive. Entre com a mesma conta em cada aparelho (desktop, iPhone, iPad) para os dados aparecerem em todos.',
+    folder: 'Pasta no OneDrive', openFolder: 'Abrir pasta no OneDrive',
+    files: 'Arquivos: categories.json, accounts.json, periods.json e a pasta transactions (um arquivo por mês, ex.: 2026-12.json).',
+    hint: 'Seus dados ficam numa pasta só deste app no seu OneDrive (em Aplicativos, ou Apps). O app não vê os outros arquivos do seu OneDrive. Entre com a mesma conta em cada aparelho (desktop, iPhone, iPad) para os dados aparecerem em todos.',
     signedAs: (u: string) => `Conectado como ${u}`, signedOut: 'Não conectado: os dados ficam só neste aparelho.',
     synced: (when: string) => `Sincronizado ${when}`, syncing: 'Sincronizando…', never: 'Ainda não sincronizado',
     pending: (n: number) => `${n} alteraç${n > 1 ? 'ões' : 'ão'} a enviar`,

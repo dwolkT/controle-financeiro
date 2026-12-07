@@ -47,6 +47,7 @@ async function graph(route) {
     return json(200, { value });
   };
   let m;
+  if (rest === '') return json(200, { name: 'Controle Financeiro', webUrl: 'https://onedrive.live.com/?id=teste', parentReference: { path: '/drive/root:/Aplicativos' } });
   if (rest === '/children') return list('');
   if ((m = rest.match(/^:\/(.+):\/children$/))) return list(m[1]);
   if ((m = rest.match(/^:\/(.+):\/content$/)) && req.method() === 'PUT') {
@@ -156,6 +157,9 @@ try {
   ok([...files.keys()].some(k => /^transactions\/\d{4}-\d{2}\.json$/.test(k)), 'lançamentos gravados por mês em transactions/AAAA-MM.json');
 
   await desk.page.getByRole('tab', { name: /Exportar/ }).click();
+  const folder = desk.page.getByTestId('sync-folder');
+  ok(await folder.waitFor({ timeout: 5000 }).then(() => true, () => false) && (await folder.innerText()).includes('Aplicativos › Controle Financeiro'), 'Exportar mostra o caminho real da pasta no OneDrive');
+  ok(await folder.getByRole('link', { name: /Abrir pasta no OneDrive/ }).getAttribute('href') === 'https://onedrive.live.com/?id=teste', 'link "Abrir pasta no OneDrive" aponta para a pasta');
   await desk.page.screenshot({ path: path.join(SHOTS, 'sync-1280-exportar.png') });
   for (const [n, d] of [['desktop', desk], ['iPhone', phone]]) ok(d.errors.length === 0, `${n}: sem erros no console (${d.errors.join(' | ')})`);
 } finally {

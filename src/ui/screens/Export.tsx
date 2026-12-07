@@ -96,6 +96,13 @@ function SyncCard() {
         </> : <button type="button" class="btn primary" onClick={signIn}>{t.sync.signIn}</button>}
       </div>
       {s.error && <p class="err" role="alert" style={{ marginTop: 8 }}>{s.error}</p>}
+      {s.folder && (
+        <div data-testid="sync-folder" style={{ marginTop: 12 }}>
+          <p style={{ margin: 0 }}>{t.sync.folder}: <strong>{s.folder.path.split('/').join(' › ')}</strong></p>
+          <a class="btn sm" style={{ marginTop: 8, textDecoration: 'none' }} href={s.folder.webUrl} target="_blank" rel="noopener noreferrer">{t.sync.openFolder} ↗</a>
+          <p class="hint">{t.sync.files}</p>
+        </div>
+      )}
       <p class="hint">{t.sync.hint}</p>
       {!s.user && <p class="hint">{t.sync.firstMerge}</p>}
     </section>

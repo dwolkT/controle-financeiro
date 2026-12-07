@@ -47,6 +47,15 @@ export class GraphDrive implements Drive {
     return (await r.json()).eTag as string;
   }
 
+  /** Onde fica a pasta do app no OneDrive (nome real, caminho e link para abrir no navegador). */
+  async folderInfo(): Promise<{ name: string; path: string; webUrl: string }> {
+    const r = await this.call(`${ROOT}?$select=name,webUrl,parentReference`);
+    if (!r.ok) throw new GraphError(`Erro ao consultar a pasta do app (${r.status}).`, r.status);
+    const j = await r.json() as { name: string; webUrl: string; parentReference?: { path?: string } };
+    const parent = decodeURIComponent((j.parentReference?.path ?? '').replace(/^\/drive\/root:\/?/, ''));
+    return { name: j.name, path: [parent, j.name].filter(Boolean).join('/'), webUrl: j.webUrl };
+  }
+
   async list(dir: string) {
     const out: Record<string, string> = {};
     let url: string | undefined = `${dir ? `${ROOT}:/${enc(dir)}:` : ROOT}/children?$select=name,eTag,file&$top=999`;

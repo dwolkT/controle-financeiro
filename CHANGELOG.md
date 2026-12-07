@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.1.1 (dezembro de 2026)
+- Exportar → Sincronização mostra o caminho real da pasta no OneDrive e o link "Abrir pasta no OneDrive".
+
 ## 2.1.0 (dezembro de 2026): sincronização entre os seus aparelhos (fase 6a, adiantada)
 - **Login com a conta Microsoft:**
   - Sem senha guardada no app (OAuth com PKCE) e por redirecionamento, que funciona no app instalado no iPhone e no iPad.
