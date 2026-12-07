@@ -10,22 +10,26 @@ import { afterWipe, runSync, signIn, signOut, syncState } from '../sync';
 import { syncAvailable } from '../../sync/auth';
 
 
+/** Baixa um backup JSON de tudo o que está neste aparelho. */
+export async function downloadBackup() {
+  try {
+    const b = await makeBackup(repo, __APP_VERSION__);
+    const blob = new Blob([JSON.stringify(b, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `controle-financeiro-backup-${today()}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    return true;
+  } catch (e) { toastError(e); return false; }
+}
+
 /** Backup e restauração (antecipados da fase 8: com os dados só no aparelho, o risco de perda é alto), nome e armazenamento. */
 export function Export() {
   const [name, setName] = useState(profile.value.display_name);
   const file = useRef<HTMLInputElement>(null);
 
-  async function download() {
-    try {
-      const b = await makeBackup(repo, __APP_VERSION__);
-      const blob = new Blob([JSON.stringify(b, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `controle-financeiro-backup-${today()}.json`;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    } catch (e) { toastError(e); }
-  }
+  const download = downloadBackup;
   async function restore(f: File) {
     try {
       const raw = JSON.parse(await f.text());
@@ -90,11 +94,13 @@ function SyncCard() {
       <div class="card-head"><h2 id="sy-h">{t.sync.title}</h2></div>
       <p style={{ marginTop: 0 }}>{s.user ? t.sync.signedAs(s.user.username) : t.sync.signedOut}</p>
       <div class="row">
-        {s.user ? <>
+        {s.user && s.status !== 'locked' ? <>
           <button type="button" class="btn primary" disabled={s.status === 'syncing'} onClick={() => runSync({ manual: true })}>{s.status === 'syncing' ? t.sync.syncing : t.sync.now}</button>
           <button type="button" class="btn" onClick={signOut}>{t.sync.signOut}</button>
-        </> : <button type="button" class="btn primary" onClick={signIn}>{t.sync.signIn}</button>}
+        </> : s.user ? <button type="button" class="btn" onClick={signOut}>{t.sync.signOut}</button>
+          : <button type="button" class="btn primary" onClick={signIn}>{t.sync.signIn}</button>}
       </div>
+      {s.status === 'locked' && <p class="err" role="alert" style={{ marginTop: 8 }}>{t.sync.lock.title}. {t.sync.lock.body(s.lockedBy ?? '', s.user?.username ?? '')}</p>}
       {s.error && <p class="err" role="alert" style={{ marginTop: 8 }}>{s.error}</p>}
       {s.folder && (
         <div data-testid="sync-folder" style={{ marginTop: 12 }}>

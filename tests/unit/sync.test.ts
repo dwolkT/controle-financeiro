@@ -6,7 +6,7 @@ import { DEFAULT_CALENDAR } from '../../src/domain/periods';
 import type { Category, Transaction } from '../../src/domain/types';
 import { alive } from '../../src/domain/types';
 import { MemoryDrive } from '../../src/sync/drive';
-import { adoptIdentity, pendingCount, syncOnce } from '../../src/sync/engine';
+import { AccountLocked, adoptIdentity, pendingCount, syncOnce } from '../../src/sync/engine';
 import { InvalidDataError } from '../../src/storage/validate';
 
 let n = 0;
@@ -159,5 +159,32 @@ describe('sincronização entre aparelhos da mesma pessoa', () => {
     expect((await r.all('accounts'))[0].owner_user_id).toBe(OWNER.user_id);
     expect((await r.all('transactions'))[0].owner_user_id).toBe(OWNER.user_id);
     expect(await adoptIdentity(r, OWNER, tick)).toBe(false);
+  });
+
+  it('trava de conta: aparelho vinculado a uma pessoa não sincroniza com a conta de outra', async () => {
+    const r = new IdbRepository(`sync-${++n}`);
+    await r.setMeta('profile', { user_id: 'usr_LOCAL0002', display_name: '' });
+    await r.put('transactions', [tx('tx_LOCK0001', { owner_user_id: 'usr_LOCAL0002' })]);
+    await adoptIdentity(r, OWNER, tick, 'pessoa.a@exemplo');
+    expect((await r.getMeta('profile'))?.linked_user_id).toBe(OWNER.user_id);
+    const OTHER = { user_id: 'usr_00000000-0000-0000-0000-0000000000bb', display_name: 'Pessoa B' };
+    await expect(adoptIdentity(r, OTHER, tick)).rejects.toThrow(AccountLocked);
+    await expect(adoptIdentity(r, OTHER, tick)).rejects.toMatchObject({ linkedName: 'pessoa.a@exemplo' });
+    expect((await r.all('transactions'))[0].owner_user_id).toBe(OWNER.user_id);
+    // sair e entrar de novo com a mesma conta segue normal
+    expect(await adoptIdentity(r, OWNER, tick, 'pessoa.a@exemplo')).toBe(false);
+    // depois de limpar o aparelho, a outra conta entra
+    await r.clearAll();
+    await r.setMeta('profile', { user_id: 'usr_LOCAL0003', display_name: '' });
+    expect(await adoptIdentity(r, OTHER, tick)).toBe(true);
+  });
+
+  it('trava de conta: aparelho que já sincronizava antes da trava conta como vinculado', async () => {
+    const drive = new MemoryDrive();
+    const a = await device();
+    await sync(a, drive);
+    await expect(adoptIdentity(a, { user_id: 'usr_outra', display_name: 'X' }, tick)).rejects.toThrow(AccountLocked);
+    expect(await adoptIdentity(a, OWNER, tick)).toBe(true);   // grava o vínculo explícito
+    expect((await a.getMeta('profile'))?.linked_user_id).toBe(OWNER.user_id);
   });
 });

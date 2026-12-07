@@ -59,7 +59,7 @@ export async function logout() {
 export class LoginRequired extends Error {}
 
 export async function getToken(): Promise<string> {
-  if (FAKE) return 'token-de-teste';
+  if (FAKE) return `token-de-teste-${localStorage.getItem('cf.e2e.user')}`;
   if (!pca || !msal) throw new LoginRequired('Entre com a conta Microsoft para sincronizar.');
   const account = pca.getActiveAccount();
   if (!account) throw new LoginRequired('Entre com a conta Microsoft para sincronizar.');

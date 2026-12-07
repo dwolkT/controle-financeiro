@@ -6,6 +6,7 @@ import { ConfirmHost } from './components/Confirm';
 import { Modal } from './components/Modal';
 import { Soon } from './components/Soon';
 import { SyncStatus } from './components/SyncStatus';
+import { AccountLock } from './components/AccountLock';
 import { syncState } from './sync';
 import { Dashboard } from './screens/Dashboard';
 import { Categories } from './screens/Categories';
@@ -96,6 +97,7 @@ export function App() {
           <Screen which={tab.value} />
         </div>
       </main>
+      <AccountLock />
       <Toasts />
       <ConfirmHost />
     </>

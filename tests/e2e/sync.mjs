@@ -28,12 +28,17 @@ let failures = 0;
 const ok = (cond, msg) => { console.log(`${cond ? '✓' : '✗'} ${msg}`); if (!cond) failures++; };
 
 // ---------- OneDrive simulado (pasta do app) ----------
-const files = new Map();   // caminho → { body, etag }
+// um OneDrive por conta (pelo token do login falso): caminho → { body, etag }
+const drives = new Map();
+const driveOf = who => { if (!drives.has(who)) drives.set(who, new Map()); return drives.get(who); };
+const files = driveOf('e2e0000001');
 let seq = 0;
 const ROOT = '/v1.0/me/drive/special/approot';
 async function graph(route) {
   const req = route.request();
   const u = new URL(req.url());
+  const who = (req.headers().authorization ?? '').replace('Bearer token-de-teste-', '') || u.searchParams.get('who');
+  const files = driveOf(who);
   const json = (status, body, headers = {}) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', ...headers }, body: JSON.stringify(body) });
   if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
   if (u.pathname.startsWith('/__dl/')) {
@@ -60,7 +65,7 @@ async function graph(route) {
   }
   if ((m = rest.match(/^:\/(.+)$/))) {
     const f = files.get(m[1]);
-    return f ? json(200, { eTag: f.etag, '@microsoft.graph.downloadUrl': `https://graph.microsoft.com/__dl/${encodeURIComponent(m[1])}` }) : json(404, { error: { code: 'itemNotFound' } });
+    return f ? json(200, { eTag: f.etag, '@microsoft.graph.downloadUrl': `https://graph.microsoft.com/__dl/${encodeURIComponent(m[1])}?who=${who}` }) : json(404, { error: { code: 'itemNotFound' } });
   }
   return json(400, { error: { message: `rota não simulada: ${rest}` } });
 }
@@ -161,6 +166,29 @@ try {
   ok(await folder.waitFor({ timeout: 5000 }).then(() => true, () => false) && (await folder.innerText()).includes('Aplicativos › Controle Financeiro'), 'Exportar mostra o caminho real da pasta no OneDrive');
   ok(await folder.getByRole('link', { name: /Abrir pasta no OneDrive/ }).getAttribute('href') === 'https://onedrive.live.com/?id=teste', 'link "Abrir pasta no OneDrive" aponta para a pasta');
   await desk.page.screenshot({ path: path.join(SHOTS, 'sync-1280-exportar.png') });
+  // trava de conta: outra pessoa entra no iPhone que tem os dados da primeira
+  const before = files.size;
+  const remoteBefore = JSON.stringify([...files]);
+  await phone.page.getByRole('tab', { name: /Exportar/ }).click();
+  await phone.page.getByTestId('sync-card').getByRole('button', { name: 'Sair' }).click();
+  await phone.page.getByTestId('sync-card').getByRole('button', { name: 'Entrar com a conta Microsoft' }).waitFor();
+  await phone.page.evaluate(() => localStorage.setItem('cf.e2e.next', 'renato0001'));
+  await phone.page.getByTestId('sync-card').getByRole('button', { name: 'Entrar com a conta Microsoft' }).click();
+  const lock = phone.page.getByRole('alertdialog', { name: 'Este aparelho é de outra conta' });
+  ok(await lock.waitFor({ timeout: 8000 }).then(() => true, () => false), 'outra conta no mesmo aparelho: aparece o aviso de trava');
+  ok((await lock.innerText()).includes('e2e0000001@teste') && (await lock.innerText()).includes('renato0001@teste'), 'aviso diz de quem são os dados e quem está entrando');
+  await phone.page.screenshot({ path: path.join(SHOTS, 'sync-390-trava.png') });
+  await phone.page.waitForTimeout(3600);
+  ok(files.size === before && JSON.stringify([...files]) === remoteBefore, 'trava: nada foi enviado');
+  await lock.getByRole('button', { name: 'Limpar e entrar' }).click();
+  await phone.page.getByRole('alertdialog', { name: 'Limpar e entrar' }).getByRole('button', { name: 'Limpar e entrar' }).click();
+  await lock.waitFor({ state: 'hidden', timeout: 8000 });
+  await waitSynced(phone.page);
+  await phone.page.getByRole('tab', { name: /Painel/ }).click();
+  ok(driveOf('renato0001').has('categories.json') && ![...driveOf('renato0001').keys()].some(k => k.startsWith('transactions/')), 'nova conta: OneDrive dela recebe só o padrão, sem os lançamentos da outra pessoa');
+  ok(await phone.page.locator('[data-testid=tx-table] tbody tr', { hasText: 'Padaria' }).count() === 0, 'depois de limpar: os lançamentos da outra pessoa saíram do aparelho');
+  ok(await phone.page.getByTestId('sync-status').getAttribute('class').then(c => c.includes('idle')), 'depois de limpar: a nova conta sincroniza normalmente');
+
   for (const [n, d] of [['desktop', desk], ['iPhone', phone]]) ok(d.errors.length === 0, `${n}: sem erros no console (${d.errors.join(' | ')})`);
 } finally {
   await browser.close();

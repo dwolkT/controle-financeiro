@@ -183,14 +183,33 @@ function countDiff(out: Record<string, Rec[]>, remote?: Record<string, unknown>)
   return n;
 }
 
-/** Primeiro login: o perfil local passa a ser o da conta Microsoft (usr_ + oid), e os registros do
- *  dono antigo passam para o novo id, para todos os aparelhos convergirem no mesmo dono. */
-export async function adoptIdentity(repo: Repository, owner: Owner, now = nowIso): Promise<boolean> {
+/** Outra conta tentou entrar num aparelho vinculado a alguém: nada é sincronizado. */
+export class AccountLocked extends Error {
+  constructor(readonly linkedName: string) { super(`Este aparelho tem dados de ${linkedName}.`); }
+}
+
+/** A conta a que o aparelho está vinculado. Aparelhos que já sincronizaram antes da trava contam como vinculados ao perfil. */
+export async function linkedAccount(repo: Repository): Promise<{ user_id: string; name: string } | null> {
   const prof = await repo.getMeta('profile');
-  if (prof?.user_id === owner.user_id) return false;
+  if (prof?.linked_user_id) return { user_id: prof.linked_user_id, name: prof.linked_name || prof.display_name || prof.linked_user_id };
+  if (prof && (await repo.getMeta('sync'))?.lastSyncAt) return { user_id: prof.user_id, name: prof.display_name || prof.user_id };
+  return null;
+}
+
+/** Primeiro login: o perfil local passa a ser o da conta Microsoft (usr_ + oid), e os registros do
+ *  dono antigo passam para o novo id, para todos os aparelhos convergirem no mesmo dono.
+ *  O aparelho fica vinculado a essa conta: outra conta só entra depois de limpar os dados (AccountLocked). */
+export async function adoptIdentity(repo: Repository, owner: Owner, now = nowIso, username = owner.display_name): Promise<boolean> {
+  const link = await linkedAccount(repo);
+  if (link && link.user_id !== owner.user_id) throw new AccountLocked(link.name);
+  const prof = await repo.getMeta('profile');
+  if (prof?.user_id === owner.user_id && prof.linked_user_id === owner.user_id) return false;
   const old = prof?.user_id;
-  await repo.setMeta('profile', { ...(prof ?? {}), user_id: owner.user_id, display_name: prof?.display_name || owner.display_name });
-  if (!old) return true;
+  await repo.setMeta('profile', {
+    ...(prof ?? {}), user_id: owner.user_id, display_name: prof?.display_name || owner.display_name,
+    linked_user_id: owner.user_id, linked_name: username,
+  });
+  if (!old || old === owner.user_id) return true;
   const t = now();
   for (const s of ['accounts', 'transactions'] as const) {
     const recs = (await repo.all(s)).filter(r => r.owner_user_id === old).map(r => ({ ...r, owner_user_id: owner.user_id, updated_at: t }));

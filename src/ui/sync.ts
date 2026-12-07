@@ -2,13 +2,13 @@
 import { signal } from '@preact/signals';
 import { getToken, initAuth, login, LoginRequired, logout, syncAvailable, type SignedIn } from '../sync/auth';
 import { GraphDrive, GraphError } from '../sync/graph';
-import { adoptIdentity, pendingCount, syncOnce } from '../sync/engine';
-import { afterWrite, profile, reload, repo, toast } from './state';
+import { AccountLocked, adoptIdentity, pendingCount, syncOnce } from '../sync/engine';
+import { afterWrite, profile, reload, repo, toast, wipeAll } from './state';
 import { t } from '../i18n/pt-BR';
 
-export type SyncStatus = 'off' | 'signedOut' | 'idle' | 'syncing' | 'offline' | 'error';
+export type SyncStatus = 'off' | 'signedOut' | 'idle' | 'syncing' | 'offline' | 'error' | 'locked';
 export interface FolderInfo { name: string; path: string; webUrl: string }
-export const syncState = signal<{ status: SyncStatus; lastAt?: string; error?: string; pending: number; user?: SignedIn; folder?: FolderInfo }>({ status: 'off', pending: 0 });
+export const syncState = signal<{ status: SyncStatus; lastAt?: string; error?: string; pending: number; user?: SignedIn; folder?: FolderInfo; lockedBy?: string }>({ status: 'off', pending: 0 });
 
 let running = false, again = false, timer: ReturnType<typeof setTimeout> | undefined;
 const drive = new GraphDrive(getToken);
@@ -20,11 +20,41 @@ export async function initSync() {
   try { user = await initAuth(); } catch (e) { console.error(e); set({ status: 'error', error: t.sync.loginFailed }); return; }
   if (!user) { set({ status: 'signedOut' }); return; }
   set({ user, status: 'idle' });
-  if (await adoptIdentity(repo, user.owner)) await reload();
+  if (!(await adopt(user))) return;
+  start();
+  await runSync({ first: true });
+}
+
+/** Vincula o aparelho à conta; se ele já é de outra pessoa, bloqueia (nada sai deste aparelho). */
+async function adopt(user: SignedIn): Promise<boolean> {
+  try {
+    if (await adoptIdentity(repo, user.owner, undefined, user.username)) await reload();
+    return true;
+  } catch (e) {
+    if (!(e instanceof AccountLocked)) throw e;
+    set({ status: 'locked', lockedBy: e.linkedName });
+    return false;
+  }
+}
+
+let started = false;
+function start() {
+  if (started) return;
+  started = true;
   afterWrite.fn = () => schedule();
   addEventListener('online', () => runSync());
   addEventListener('offline', () => refreshPending());
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') runSync(); });
+}
+
+/** Aparelho bloqueado por outra conta: apaga os dados locais e entra com a conta conectada. */
+export async function wipeAndEnter() {
+  const user = syncState.value.user;
+  if (!user) return;
+  await wipeAll();
+  set({ status: 'idle', lockedBy: undefined });
+  if (!(await adopt(user))) return;
+  start();
   await runSync({ first: true });
 }
 
@@ -42,7 +72,7 @@ async function refreshPending() {
 
 export async function runSync(opts: { manual?: boolean; first?: boolean } = {}) {
   const user = syncState.value.user;
-  if (!user) return;
+  if (!user || syncState.value.status === 'locked') return;
   if (running) { again = true; return; }
   if (!navigator.onLine) { await refreshPending(); set({ status: 'offline' }); if (opts.manual) toast(t.sync.offline, { kind: 'error' }); return; }
   running = true;
@@ -73,7 +103,9 @@ export const signIn = () => login();
 export async function afterWipe() {
   const user = syncState.value.user;
   if (!user) return;
-  await adoptIdentity(repo, user.owner);
+  set({ status: 'idle', lockedBy: undefined });
+  if (!(await adopt(user))) return;
+  start();
   await runSync();
 }
 export const signOut = () => logout();

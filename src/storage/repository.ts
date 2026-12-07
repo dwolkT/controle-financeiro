@@ -16,7 +16,8 @@ const DEF: Record<StoreName, Def> = {
   plans: 'Plan', positions: 'Position', movements: 'Movement',
 };
 
-export interface Profile { user_id: string; display_name: string; household_id?: string }
+/** linked_user_id / linked_name: a conta Microsoft a que este aparelho está vinculado (trava de conta). */
+export interface Profile { user_id: string; display_name: string; household_id?: string; linked_user_id?: string; linked_name?: string }
 export interface Settings { onboarded?: boolean; theme?: 'light' | 'dark' }
 /** Estado da sincronização: eTag de cada arquivo do OneDrive, arquivo (mês) de cada lançamento e a hora da última vez. */
 export interface SyncMeta { etags: Record<string, string>; fileOf: Record<string, string>; lastSyncAt?: string }
