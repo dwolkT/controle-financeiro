@@ -5,7 +5,7 @@ import type { Account, Calendar, Category, Id, PeriodKey, Transaction } from '..
 import { alive } from '../domain/types';
 import { DEFAULT_CATEGORIES, indexCategories } from '../domain/categories';
 import { currentPeriod, DEFAULT_CALENDAR } from '../domain/periods';
-import { newId } from '../domain/ids';
+import { newId, nowIso } from '../domain/ids';
 import { IdbRepository, type Profile, type Repository, type Settings, type StoreName, type Stores } from '../storage/repository';
 import { t } from '../i18n/pt-BR';
 
@@ -68,6 +68,8 @@ export const dismissToast = (id: number) => { toasts.value = toasts.value.filter
 export const toastError = (e: unknown) => toast((e as Error)?.message || t.err.generic, { kind: 'error' });
 
 // ---------- gravação ----------
+/** Chamado depois de cada gravação local (a sincronização agenda o envio). */
+export const afterWrite = { fn: () => {} };
 const SIG = { transactions, accounts, categories } as const;
 type Loaded = keyof typeof SIG;
 
@@ -82,12 +84,17 @@ export async function save<S extends Loaded>(store: S, recs: Stores[S][]): Promi
   const kept = sig.value.map(r => byId.get(r.id) ?? r);
   const seen = new Set(sig.value.map(r => r.id));
   sig.value = [...kept, ...recs.filter(r => !seen.has(r.id))];
+  afterWrite.fn();
   return true;
 }
 
 export async function saveCalendar(cal: Calendar) {
-  try { await repo.setMeta('calendar', cal); } catch (e) { toastError(e); return false; }
+  try {
+    await repo.setMeta('calendar', cal);
+    await repo.setMeta('calendarStamp', nowIso());
+  } catch (e) { toastError(e); return false; }
   calendar.value = cal;
+  afterWrite.fn();
   return true;
 }
 export async function saveProfile(p: Profile) {

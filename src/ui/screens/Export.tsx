@@ -6,6 +6,8 @@ import { period, profile, reload, repo, saveProfile, toast, toastError, calendar
 import { currentPeriod } from '../../domain/periods';
 import { canInstall, install, isIos, isStandalone, persisted } from '../pwa';
 import { t } from '../../i18n/pt-BR';
+import { afterWipe, runSync, signIn, signOut, syncState } from '../sync';
+import { syncAvailable } from '../../sync/auth';
 
 
 /** Backup e restauração (antecipados da fase 8: com os dados só no aparelho, o risco de perda é alto), nome e armazenamento. */
@@ -33,6 +35,7 @@ export function Export() {
       period.value = currentPeriod(calendar.value);
       setName(profile.value.display_name);
       toast(t.exp.restored(res.records));
+      await afterWipe();   // conectado: este aparelho volta a ser da conta e mescla com o OneDrive
     } catch (e) {
       toastError(e instanceof SyntaxError ? new Error('Este arquivo não é um JSON válido.') : e);
     } finally { if (file.current) file.current.value = ''; }
@@ -44,6 +47,8 @@ export function Export() {
 
   return (
     <div class="stack">
+      {syncAvailable() && <SyncCard />}
+
       <section class="card" aria-labelledby="bk-h">
         <div class="card-head"><h2 id="bk-h">{t.exp.backup}</h2></div>
         <p style={{ marginTop: 0 }}>{t.exp.backupHint}</p>
@@ -75,5 +80,24 @@ export function Export() {
       <p class="hint">{t.exp.soon}</p>
       <p class="hint">{t.exp.version(__APP_VERSION__)}</p>
     </div>
+  );
+}
+
+function SyncCard() {
+  const s = syncState.value;
+  return (
+    <section class="card" aria-labelledby="sy-h" data-testid="sync-card">
+      <div class="card-head"><h2 id="sy-h">{t.sync.title}</h2></div>
+      <p style={{ marginTop: 0 }}>{s.user ? t.sync.signedAs(s.user.username) : t.sync.signedOut}</p>
+      <div class="row">
+        {s.user ? <>
+          <button type="button" class="btn primary" disabled={s.status === 'syncing'} onClick={() => runSync({ manual: true })}>{s.status === 'syncing' ? t.sync.syncing : t.sync.now}</button>
+          <button type="button" class="btn" onClick={signOut}>{t.sync.signOut}</button>
+        </> : <button type="button" class="btn primary" onClick={signIn}>{t.sync.signIn}</button>}
+      </div>
+      {s.error && <p class="err" role="alert" style={{ marginTop: 8 }}>{s.error}</p>}
+      <p class="hint">{t.sync.hint}</p>
+      {!s.user && <p class="hint">{t.sync.firstMerge}</p>}
+    </section>
   );
 }

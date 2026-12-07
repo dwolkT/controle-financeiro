@@ -5,6 +5,8 @@ import { Toasts } from './components/Toasts';
 import { ConfirmHost } from './components/Confirm';
 import { Modal } from './components/Modal';
 import { Soon } from './components/Soon';
+import { SyncStatus } from './components/SyncStatus';
+import { syncState } from './sync';
 import { Dashboard } from './screens/Dashboard';
 import { Categories } from './screens/Categories';
 import { Accounts } from './screens/Accounts';
@@ -60,6 +62,7 @@ function TopBar() {
         </div>
       </div>
       <div class="top-actions">
+        <SyncStatus />
         <button type="button" class="btn sm" aria-describedby="ns-soon" onClick={() => toast(t.top.newStatementSoon)}>{t.top.newStatement}</button>
         <span id="ns-soon" class="sr-only">{t.top.newStatementSoon}</span>
         {canInstall.value && <button type="button" class="btn sm" onClick={install}>{t.top.install}</button>}
@@ -83,7 +86,7 @@ export function App() {
       {needRefresh.value && (
         <div class="banner" role="status"><span>{t.pwa.update}</span><button type="button" class="btn sm primary" onClick={applyUpdate}>{t.pwa.reload}</button></div>
       )}
-      {!settings.value.onboarded && (
+      {!settings.value.onboarded && !syncState.value.user && (
         <div class="banner" role="note"><span>{t.pwa.deviceNotice}</span>
           <button type="button" class="btn sm" onClick={() => saveSettings({ ...settings.value, onboarded: true })}>{t.common.ok}</button></div>
       )}

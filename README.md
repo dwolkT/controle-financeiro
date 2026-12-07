@@ -22,6 +22,17 @@ Para publicar numa subpasta (ex.: GitHub Pages): `BASE_PATH=/controle/ npm run b
 - `src/i18n/pt-BR.ts`: todos os textos da interface.
 - Reservados para as próximas fases: `src/import`, `src/sync`, `src/ai`, e `tools/ia-proxy.mjs` (fase 7).
 
+## Sincronização entre aparelhos (OneDrive)
+O app sincroniza os SEUS aparelhos pela pasta do app no seu OneDrive (Aplicativos/Controle Financeiro), com login da conta Microsoft. Para ligar, registre o app uma vez na Microsoft:
+1. Em https://portal.azure.com, abra **Registros de aplicativo** e clique em **Novo registro**.
+2. Nome: `Controle Financeiro`. Tipos de conta: **Somente contas pessoais da Microsoft**.
+3. URI de redirecionamento: plataforma **SPA**, `https://dwolkt.github.io/controle-financeiro/`. Depois, em Autenticação, adicione também `http://localhost:5173/` para desenvolvimento.
+4. Em **Permissões de API**, escolha Microsoft Graph → Delegadas e adicione `Files.ReadWrite.AppFolder` e `User.Read`.
+5. Copie o **ID do aplicativo (cliente)**. No GitHub, abra **Settings → Secrets and variables → Actions → Variables** e crie a variável `MSAL_CLIENT_ID` com esse valor. Esse ID não é segredo.
+6. Rode a publicação de novo (Actions → Publicar no GitHub Pages → Run workflow).
+
+Sem `MSAL_CLIENT_ID`, o app funciona só local, como antes. Em desenvolvimento: `VITE_MSAL_CLIENT_ID=<id> npm run dev`.
+
 ## Publicação e iPhone
 Cada push na `main` publica o app no GitHub Pages (`.github/workflows/pages.yml`: lint, testes e build com `BASE_PATH=/<repositório>/`). Na primeira vez, ative em **Settings → Pages → Source: GitHub Actions**.
 

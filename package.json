@@ -1,7 +1,7 @@
 {
   "name": "controle-financeiro-v2",
   "private": true,
-  "version": "2.0.0-fase1",
+  "version": "2.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,9 +10,11 @@
     "test": "vitest run",
     "lint": "tsc --noEmit && eslint src tests",
     "e2e": "node tests/e2e/run.mjs",
-    "seed:perf": "node tests/e2e/perf.mjs"
+    "seed:perf": "node tests/e2e/perf.mjs",
+    "e2e:sync": "node tests/e2e/sync.mjs"
   },
   "dependencies": {
+    "@azure/msal-browser": "^5.31.0",
     "@preact/signals": "^2.11.4",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",

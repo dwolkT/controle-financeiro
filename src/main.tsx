@@ -5,7 +5,8 @@ import './ui/app.css';
 import { App } from './ui/App';
 import { init } from './ui/state';
 import { setupPwa } from './ui/pwa';
+import { initSync } from './ui/sync';
 
 setupPwa();
 render(<App />, document.getElementById('app')!);
-init();
+init().then(initSync);

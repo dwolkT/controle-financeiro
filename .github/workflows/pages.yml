@@ -26,6 +26,8 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
+          # ID do app registrado na Microsoft (não é segredo). Vazio = app sem sincronização.
+          VITE_MSAL_CLIENT_ID: ${{ vars.MSAL_CLIENT_ID }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

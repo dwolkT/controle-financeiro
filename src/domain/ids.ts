@@ -12,4 +12,5 @@ export function ulid(now = Date.now()): string {
 
 export type IdPrefix = 'tx' | 'acc' | 'cat' | 'inv' | 'mov' | 'ivc' | 'bud' | 'plan' | 'pit' | 'bat' | 'usr' | 'hh';
 export const newId = (prefix: IdPrefix) => `${prefix}_${ulid()}`;
-export const nowIso = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+/** Com milissegundos: a sincronização compara horários de edição e de sincronização. */
+export const nowIso = () => new Date().toISOString();

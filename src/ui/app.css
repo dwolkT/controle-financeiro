@@ -194,3 +194,14 @@ table.tx select.input { min-height: 36px; padding: 0 var(--s-2); font-size: .875
 .swatches { display: flex; gap: var(--s-2); flex-wrap: wrap; }
 .swatch { width: 32px; height: 32px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
 .swatch[aria-pressed='true'] { border-color: var(--text); box-shadow: inset 0 0 0 2px var(--surface); }
+
+/* Sincronização */
+.sync-chip { max-width: 220px; }
+.sync-chip .sync-label { overflow: hidden; text-overflow: ellipsis; }
+.sync-chip.error, .sync-chip.offline { color: var(--expense); }
+.sync-chip.idle > span:first-child { color: var(--income); }
+.badge { background: var(--accent); color: var(--accent-ink); border-radius: 999px; font-size: .6875rem; padding: 0 6px; min-width: 18px; text-align: center; }
+.spin { display: inline-block; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+@media (max-width: 420px) { .sync-chip .sync-label { display: none; } }

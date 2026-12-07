@@ -18,7 +18,10 @@ const DEF: Record<StoreName, Def> = {
 
 export interface Profile { user_id: string; display_name: string; household_id?: string }
 export interface Settings { onboarded?: boolean; theme?: 'light' | 'dark' }
-export interface Meta { calendar: Calendar; profile: Profile; settings: Settings }
+/** Estado da sincronização: eTag de cada arquivo do OneDrive, arquivo (mês) de cada lançamento e a hora da última vez. */
+export interface SyncMeta { etags: Record<string, string>; fileOf: Record<string, string>; lastSyncAt?: string }
+/** calendarStamp: quando o calendário foi alterado por último (vale a versão mais nova entre aparelhos). */
+export interface Meta { calendar: Calendar; profile: Profile; settings: Settings; sync: SyncMeta; calendarStamp: string }
 
 export interface Repository {
   /** Todos os registros, inclusive os com exclusão lógica (deleted_at). */

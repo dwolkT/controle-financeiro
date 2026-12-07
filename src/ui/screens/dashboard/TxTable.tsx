@@ -7,6 +7,7 @@ import { fmtMoney } from '../../../domain/money';
 import { nowIso } from '../../../domain/ids';
 import { accName, calendar, catIndex, liveAccounts, liveCategories, save, toast, wipeAll } from '../../state';
 import { ask } from '../../components/Confirm';
+import { afterWipe, syncState } from '../../sync';
 import { t } from '../../../i18n/pt-BR';
 
 const PAGE = 200;
@@ -73,8 +74,10 @@ export function TxTable({ periodTxs, onEdit, onAdd }: { periodTxs: Transaction[]
     }
   }
   async function doClearAll() {
-    if (!(await ask(t.tx.confirmClearAll, { title: t.tx.clearAll, ok: t.tx.clearAll, danger: true }))) return;
+    const synced = !!syncState.value.user;
+    if (!(await ask(synced ? `${t.tx.confirmClearAll} ${t.sync.wipeNote}` : t.tx.confirmClearAll, { title: t.tx.clearAll, ok: t.tx.clearAll, danger: true }))) return;
     await wipeAll();
+    await afterWipe();
     toast(t.tx.cleared);
   }
 

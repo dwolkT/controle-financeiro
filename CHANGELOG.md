@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.1.0 (dezembro de 2026): sincronização entre os seus aparelhos (fase 6a, adiantada)
+- **Login com a conta Microsoft:**
+  - Sem senha guardada no app (OAuth com PKCE) e por redirecionamento, que funciona no app instalado no iPhone e no iPad.
+  - Permissão mínima: só a pasta do próprio app no OneDrive (`Files.ReadWrite.AppFolder`), em OneDrive/Aplicativos/Controle Financeiro.
+- **Arquivos no padrão v1.1:**
+  - `categories.json`, `accounts.json`, `periods.json`, `investments.json`, `invoices.json`, `budgets.json`, `plans.json`;
+  - `transactions/AAAA-MM.json`, um arquivo por mês civil.
+  - Tudo é validado ao ler e ao gravar.
+- **Mesclagem por registro:**
+  - Vale a edição mais recente, e a exclusão chega aos outros aparelhos.
+  - Gravação com eTag (`If-Match`): se outro aparelho gravou no meio, o app relê e mescla de novo, sem perder nada.
+  - Um lançamento que muda de mês sai do arquivo antigo.
+- **Quando sincroniza:**
+  - ao abrir o app, ao voltar para ele, 3 s depois de cada alteração e quando a internet volta;
+  - pelo indicador na barra superior ou por "Sincronizar agora".
+  - Sem internet, mostra as alterações pendentes e envia depois.
+  - Só os arquivos que mudaram são lidos e gravados.
+- **Primeiro login num aparelho com dados:** junta o que existe no aparelho ao que está no OneDrive, sem apagar nada. O dono dos registros passa a ser a conta Microsoft.
+- **Correção:** horários de edição com milissegundos, comparados como número. Uma edição no mesmo segundo do início da sincronização não se perde.
+- **Testes:**
+  - 9 de unidade da sincronização (dois aparelhos com o OneDrive em memória);
+  - e2e com 14 verificações, com o Graph simulado e dois navegadores, desktop e iPhone, incluindo sem internet;
+  - `npm run e2e:sync`.
+- **Fica para a fase 5/6:** ler o que o Renato compartilhar (`Files.Read.All`), as cópias da casa e o padrão v1.2.
+
 ## 2.0.0-fase1 (dezembro de 2026)
 
 ### Fase 0: Fundação
