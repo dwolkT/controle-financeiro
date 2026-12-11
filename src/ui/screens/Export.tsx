@@ -8,6 +8,7 @@ import { canInstall, install, isIos, isStandalone, persisted } from '../pwa';
 import { t } from '../../i18n/pt-BR';
 import { afterWipe, runSync, signIn, signOut, syncState } from '../sync';
 import { syncAvailable } from '../../sync/auth';
+import { LockCard } from './LockCard';
 
 
 /** Baixa um backup JSON de tudo o que está neste aparelho. */
@@ -51,6 +52,7 @@ export function Export() {
 
   return (
     <div class="stack">
+      <LockCard />
       {syncAvailable() && <SyncCard />}
 
       <section class="card" aria-labelledby="bk-h">

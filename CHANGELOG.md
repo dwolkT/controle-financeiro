@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.7.0 (dezembro de 2026): Senha do app
+- **Senha para abrir o app** (aba Exportar, "Senha do app"): com senha, o app sempre abre travado e nada dos dados aparece antes de destravar.
+  - Guarda só o resultado do PBKDF2-SHA256 (sal aleatório, 210 mil iterações), nunca a senha. A comparação é em tempo constante.
+  - A senha vale só neste aparelho: fica fora do backup, da sincronização e do "Limpar todos os dados".
+- **Face ID ou Touch ID** opcional (WebAuthn com o autenticador do próprio aparelho e verificação do usuário obrigatória).
+- **Bloqueio automático** depois de um tempo em segundo plano: na hora, 1, 5 (padrão) ou 15 minutos. O conteúdo some assim que o app sai da tela, para não aparecer no alternador de apps.
+- **Erros seguidos:** 5 tentativas livres, depois espera de 30 s dobrando a cada erro (até 15 min). Recarregar não zera a espera.
+- Botão de cadeado na barra de cima para travar na hora; trocar e tirar a senha pedem a senha atual.
+- **Esqueci a senha:** apaga os dados deste aparelho, a senha e o login da Microsoft guardado aqui. Os dados voltam pelo OneDrive (entrando de novo) ou por um backup.
+- Aviso sugerindo criar a senha.
+- Limite honesto: é uma trava de tela. Quem cifra os dados é o iPhone ou iPad bloqueado com código.
+- Novo `npm run e2e:lock` (com Face ID simulado).
+
 ## 2.6.0 (dezembro de 2026): Despesas comuns e acerto de Pix (fase 5, parte 1)
 - **Casa:** quem participa e a divisão padrão (50/50 ou outra). A outra pessoa pode ser cadastrada antes de mandar o arquivo; ao importar, o app pergunta se é a mesma pessoa e liga os dados a ela.
 - **Arquivo da casa** (até a pasta compartilhada da fase 6):

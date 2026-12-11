@@ -11,7 +11,7 @@ PWA pessoal e da casa (pt-BR) para iPhone, iPad e Windows. Local-first: os dados
 | `npm test` | testes de unidade (Vitest): regras de domínio, casos de ouro 1, 2, 5, 7, 8, 9, 10, 11 e 13, repositório |
 | `npm run lint` | TypeScript estrito + ESLint (proíbe `alert`/`confirm`/`prompt`) |
 | `npm run e2e` | Playwright no build: 390 e 1280 px, claro e escuro, casos 7 e 10, offline, tema sem piscar; capturas em `tests/e2e/shots/` |
-| `npm run e2e:sync` / `e2e:import` / `e2e:plan` / `e2e:common` | Playwright: sincronização (OneDrive simulado), importação e Conciliação, Planejamento e Comparativo, Despesas comuns |
+| `npm run e2e:sync` / `e2e:import` / `e2e:plan` / `e2e:common` / `e2e:lock` | Playwright: sincronização (OneDrive simulado), importação e Conciliação, Planejamento e Comparativo, Despesas comuns, senha do app |
 | `npm run seed:perf` | 10.000 lançamentos; mede a abertura do Painel (meta < 2 s) |
 
 Para publicar numa subpasta (ex.: GitHub Pages): `BASE_PATH=/controle/ npm run build`. Precisa de HTTPS para o service worker.
@@ -22,6 +22,9 @@ Para publicar numa subpasta (ex.: GitHub Pages): `BASE_PATH=/controle/ npm run b
 - `src/ui/`: Preact + signals. `state.ts`, componentes (Modal, Confirm, Toast) e telas.
 - `src/i18n/pt-BR.ts`: todos os textos da interface.
 - Reservados para as próximas fases: `src/import`, `src/sync`, `src/ai`, e `tools/ia-proxy.mjs` (fase 7).
+
+## Senha do app
+Na aba Exportar, "Senha do app": com senha, o app abre travado; Face ID ou Touch ID é opcional; trava sozinho depois de um tempo em segundo plano. A senha fica só no aparelho (guardada como hash PBKDF2) e não cifra os dados: quem cifra é o aparelho bloqueado. Se esquecer a senha, "Esqueci a senha" apaga os dados do aparelho, e eles voltam pelo OneDrive ou por backup.
 
 ## Sincronização entre aparelhos (OneDrive)
 O app sincroniza os SEUS aparelhos pela pasta do app no seu OneDrive (Aplicativos/Controle Financeiro), com login da conta Microsoft. Para ligar, registre o app uma vez na Microsoft:

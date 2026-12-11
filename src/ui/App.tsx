@@ -18,6 +18,8 @@ import { Planning } from './screens/Planning';
 import { Compare } from './screens/Compare';
 import { Common } from './screens/Common';
 import { Export } from './screens/Export';
+import { LockScreen } from './components/LockScreen';
+import { lockConfig, locked, lockNow } from './lock';
 import { t } from '../i18n/pt-BR';
 
 const SOON_TEXT: Partial<Record<Tab, string>> = {};
@@ -76,6 +78,9 @@ function TopBar() {
         <button type="button" class="btn sm" onClick={openImport}>{t.top.newStatement}</button>
         {canInstall.value && <button type="button" class="btn sm" onClick={install}>{t.top.install}</button>}
         {showIos && <button type="button" class="btn sm" onClick={() => setIosHelp(true)}>{t.top.install}</button>}
+        {lockConfig.value && <button type="button" class="btn icon" data-testid="lock-now" aria-label={t.lock.lockNow} title={t.lock.lockNow} onClick={lockNow}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+        </button>}
         <button type="button" class="btn icon" data-testid="theme-toggle" aria-label={dark ? t.top.themeLight : t.top.themeDark} title={dark ? t.top.themeLight : t.top.themeDark}
           onClick={() => setTheme(dark ? 'light' : 'dark')}>{dark ? '☀' : '☾'}</button>
       </div>
@@ -87,6 +92,7 @@ function TopBar() {
 }
 
 export function App() {
+  if (locked.value) return <LockScreen />;
   if (loadError.value) return <main><p class="card err" role="alert">{loadError.value}</p></main>;
   if (!ready.value) return <main aria-busy="true"><p class="muted">…</p></main>;
   return (
@@ -98,6 +104,11 @@ export function App() {
       {!settings.value.onboarded && !syncState.value.user && (
         <div class="banner" role="note"><span>{t.pwa.deviceNotice}</span>
           <button type="button" class="btn sm" onClick={() => saveSettings({ ...settings.value, onboarded: true })}>{t.common.ok}</button></div>
+      )}
+      {settings.value.onboarded && !lockConfig.value && !settings.value.lockHintDismissed && (
+        <div class="banner" role="note" data-testid="lock-banner"><span>{t.lock.banner}</span>
+          <button type="button" class="btn sm primary" onClick={() => goTab('export')}>{t.lock.bannerGo}</button>
+          <button type="button" class="btn sm" onClick={() => saveSettings({ ...settings.value, lockHintDismissed: true })}>{t.lock.bannerLater}</button></div>
       )}
       <Tabs />
       <main>
