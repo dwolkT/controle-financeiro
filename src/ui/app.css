@@ -304,3 +304,35 @@ table.cmp tr.sub th { padding-left: 48px; color: var(--text-2); font-size: .9rem
   table.plan-totals { font-size: .875rem; }
   table.plan-totals th, table.plan-totals td { padding: 6px 4px; }
 }
+
+/* Despesas comuns (6.7) */
+.com-row { display: grid; grid-template-columns: minmax(0, 1fr) 110px 130px 150px 150px 40px; gap: var(--s-2); align-items: center; min-height: var(--touch); border-bottom: 1px solid var(--line); padding: 2px 0; }
+.com-row > span { min-width: 0; }
+.com-row .input { width: 100%; min-width: 0; box-sizing: border-box; min-height: 36px; }
+.com-row .input.num { text-align: right; }
+.com-row.head { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); font-weight: 600; min-height: 32px; }
+.com-row.total { font-weight: 700; border-bottom: 0; }
+.com-row .name { display: flex; align-items: center; gap: var(--s-2); }
+.com-row .name > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.com-row.nopayer { background: color-mix(in srgb, var(--expense) 6%, transparent); }
+.pix { margin-top: var(--s-3); padding: var(--s-3); border-radius: var(--r-2); background: var(--accent-soft); }
+.pix-line { margin: 0; }
+.pix-line + .pix-line { margin-top: var(--s-1); }
+@media (max-width: 760px) {
+  .com-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px; padding: var(--s-2) 0; }
+  .com-row.head { display: none; }
+  .com-row > span:nth-child(1) { grid-column: 1 / 3; grid-row: 1; }
+  .com-row > span:nth-child(2) { grid-column: 1; grid-row: 2; }
+  .com-row > span:nth-child(3) { grid-column: 2; grid-row: 2; }
+  .com-row > span:nth-child(4) { grid-column: 1; grid-row: 3; }
+  .com-row > span:nth-child(5) { grid-column: 2; grid-row: 3; }
+  .com-row > span:nth-child(6) { grid-column: 3; grid-row: 1; }
+  .com-row > span[data-label]::before { content: attr(data-label); display: block; font-size: .6875rem; color: var(--text-3); }
+  .com-row.total > span:nth-child(3) { grid-column: 2; grid-row: 1; text-align: right; }
+  .com-row.total > span:nth-child(1) { grid-column: 1; }
+  table.settle thead { display: none; }
+  table.settle tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px var(--s-2); padding: var(--s-2) 0; border-bottom: 1px solid var(--line); }
+  table.settle th, table.settle td { border: 0; padding: 0; text-align: left; }
+  table.settle tbody th { grid-column: 1 / -1; }
+  table.settle td[data-label]::before { content: attr(data-label); display: block; font-size: .6875rem; color: var(--text-3); }
+}

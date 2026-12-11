@@ -73,7 +73,7 @@ export function Review(props: { prepared: Prepared; accountId: string; accountNa
           )}
         </div>
         {(prepared.ignored.length > 0 || prepared.skipped.length > 0) && (
-          <details style={{ marginTop: 8 }}>
+          <details style={{ marginTop: '8px' }}>
             <summary class="hint" style={{ cursor: 'pointer' }}>{[prepared.ignored.length ? t.imp.ignored(prepared.ignored.length) : '', prepared.skipped.length ? t.imp.skipped(prepared.skipped.length) : ''].filter(Boolean).join(' · ')}</summary>
             <ul class="hint">
               {prepared.ignored.map(l => <li>{fmtDateBr(l.date)} {l.description} {fmtMoney(l.amount_minor)} — {l.reason}</li>)}

@@ -1,5 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { Account, Budget, Calendar, Category, Invoice, Movement, Plan, Position, Transaction } from '../domain/types';
+import type { Account, Budget, Calendar, Category, Household, Invoice, Movement, Owner, Plan, Position, Transaction } from '../domain/types';
 import { assertRecord, type Def } from './validate';
 
 // Repositório local (IndexedDB): um store por tipo do schema, mais `meta` (calendário, perfil e configurações).
@@ -22,7 +22,9 @@ export interface Settings { onboarded?: boolean; theme?: 'light' | 'dark'; lastI
 /** Estado da sincronização: eTag de cada arquivo do OneDrive, arquivo (mês) de cada lançamento e a hora da última vez. */
 export interface SyncMeta { etags: Record<string, string>; fileOf: Record<string, string>; lastSyncAt?: string }
 /** calendarStamp: quando o calendário foi alterado por último (vale a versão mais nova entre aparelhos). */
-export interface Meta { calendar: Calendar; profile: Profile; settings: Settings; sync: SyncMeta; calendarStamp: string }
+/** Dados importados de outra pessoa da casa (arquivo da casa). Snapshot: cada importação substitui a anterior da mesma pessoa. */
+export interface OtherData { owner: Owner; exported_at: string; imported_at: string; source_file: string; transactions: Transaction[]; categories: Category[] }
+export interface Meta { calendar: Calendar; profile: Profile; settings: Settings; sync: SyncMeta; calendarStamp: string; household: Household; others: OtherData[] }
 
 export interface Repository {
   /** Todos os registros, inclusive os com exclusão lógica (deleted_at). */
@@ -88,6 +90,7 @@ export class IdbRepository implements Repository {
   }
   async setMeta<K extends keyof Meta>(key: K, value: Meta[K]) {
     if (key === 'calendar') assertRecord('Calendar', value, 'Calendário');
+    if (key === 'household') assertRecord('Household', value, 'Casa');
     await withRetry(async () => { await (await this.db).put('meta', { key, value }); });
   }
   async clearAll() {

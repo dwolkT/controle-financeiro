@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.6.0 (dezembro de 2026): Despesas comuns e acerto de Pix (fase 5, parte 1)
+- **Casa:** quem participa e a divisão padrão (50/50 ou outra). A outra pessoa pode ser cadastrada antes de mandar o arquivo; ao importar, o app pergunta se é a mesma pessoa e liga os dados a ela.
+- **Arquivo da casa** (até a pasta compartilhada da fase 6):
+  - "Exportar minhas despesas comuns" gera um arquivo só com os lançamentos comuns, como `household`, e as categorias que eles usam.
+  - "Importar arquivo da outra pessoa" valida o arquivo pelo schema e guarda os dados separados dos seus. Eles não aparecem no Painel e entram só no plano da casa.
+  - As categorias da outra pessoa são casadas com as suas por id, key ou nome; o que não casa vira "Outros", guardando o nome original.
+- **Plano da casa por ano (6.7):**
+  - Gerado pela média mensal dos últimos 6 períodos fechados das despesas comuns das duas pessoas, com reajuste geral opcional.
+  - Quem paga direto vem sugerido pelo histórico (quem mais pagou o item) e pode ser trocado.
+  - Edição do valor por item (não muda com o reajuste geral), itens manuais (ex.: "Escola - reajuste"), divisão própria por item (ex.: financiamento 70/30) e "Recalcular médias".
+  - Em novembro e dezembro, a aba abre no plano do ano seguinte.
+- **Acerto de Pix:** parte, quanto cada um paga direto e saldo; "Renato faz Pix de R$ X para Diana por mês (R$ Y no ano)". Itens sem quem paga ficam fora do acerto e são sinalizados.
+- O login com a conta Microsoft leva junto a casa e os planos quando o id da pessoa muda.
+- O backup inclui a casa e os dados importados.
+- **Correção:** espaçamentos e larguras fixas em várias telas eram ignorados desde o Preact 11 (números sem "px").
+- Caso de ouro 11 nos testes e no novo `npm run e2e:common`.
+
 ## 2.5.0 (dezembro de 2026): Planejamento e Comparativo (fase 4)
 - **Decisão 15.3:** ano sem orçamento fica "sem orçamento". O app não usa outro ano automaticamente; oferece o atalho "Repetir ano anterior".
 - **Aba Planejamento (6.6):**
@@ -180,7 +197,7 @@
 
 ### Ficou de fora (de propósito)
 - **Fase 2:** importação de extratos (OFX, CSV e XLSX do Itaú), deduplicação e regras de categorização. "+ Novo extrato" só avisa.
-- **Fase 5:** Despesas comuns (visão da casa, plano anual, acerto de Pix). A marcação "despesa comum" já funciona.
+- **Fase 5, parte 2:** visão somente leitura dos dados da outra pessoa (caso 12) e exportação CSV.
 - **Fase 6:** sincronização com o OneDrive. Cada pessoa grava só na pasta do app no próprio OneDrive (`Files.ReadWrite.AppFolder`) e só lê o que a outra compartilhou (`Files.Read.All`). Junto vem o padrão v1.2.
 - **Fase 7:** serviço de IA (`tools/ia-proxy.mjs` guardado).
 - **Fase 8:** exportação CSV e importação de arquivo da outra pessoa.

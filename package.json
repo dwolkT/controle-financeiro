@@ -1,7 +1,7 @@
 {
   "name": "controle-financeiro-v2",
   "private": true,
-  "version": "2.5.0",
+  "version": "2.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,7 +13,8 @@
     "seed:perf": "node tests/e2e/perf.mjs",
     "e2e:sync": "node tests/e2e/sync.mjs",
     "e2e:import": "node tests/e2e/import.mjs",
-    "e2e:plan": "node tests/e2e/plan.mjs"
+    "e2e:plan": "node tests/e2e/plan.mjs",
+    "e2e:common": "node tests/e2e/common.mjs"
   },
   "dependencies": {
     "@azure/msal-browser": "^5.31.0",

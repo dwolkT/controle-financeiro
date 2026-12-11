@@ -67,7 +67,7 @@ export function Export() {
       <section class="card" aria-labelledby="pf-h">
         <div class="card-head"><h2 id="pf-h">{t.exp.profile}</h2></div>
         <form class="row" onSubmit={saveName}>
-          <input class="input grow" style={{ maxWidth: 320 }} aria-label={t.exp.profile} value={name} onInput={e => setName(e.currentTarget.value)} />
+          <input class="input grow" style={{ maxWidth: '320px' }} aria-label={t.exp.profile} value={name} onInput={e => setName(e.currentTarget.value)} />
           <button type="submit" class="btn">{t.exp.saveName}</button>
         </form>
         <p class="hint">{t.exp.profileHint}</p>
@@ -77,7 +77,7 @@ export function Export() {
         <div class="card-head"><h2 id="st-h">{t.exp.storage}</h2></div>
         <p style={{ margin: 0 }} data-testid="persist-status">{persisted.value ? t.exp.persisted : t.exp.notPersisted}</p>
         {!isStandalone() && (canInstall.value
-          ? <div class="row" style={{ marginTop: 12 }}><button type="button" class="btn" onClick={install}>{t.top.install}</button></div>
+          ? <div class="row" style={{ marginTop: '12px' }}><button type="button" class="btn" onClick={install}>{t.top.install}</button></div>
           : isIos() && <p class="hint"><strong>{t.pwa.iosTitle}:</strong> {t.pwa.iosSteps}</p>)}
       </section>
 
@@ -105,12 +105,12 @@ function SyncCard() {
         </> : s.user ? <button type="button" class="btn" onClick={signOut}>{t.sync.signOut}</button>
           : <button type="button" class="btn primary" onClick={signIn}>{t.sync.signIn}</button>}
       </div>
-      {s.status === 'locked' && <p class="err" role="alert" style={{ marginTop: 8 }}>{t.sync.lock.title}. {t.sync.lock.body(s.lockedBy ?? '', s.user?.username ?? '')}</p>}
-      {s.error && <p class="err" role="alert" style={{ marginTop: 8 }}>{s.error}</p>}
+      {s.status === 'locked' && <p class="err" role="alert" style={{ marginTop: '8px' }}>{t.sync.lock.title}. {t.sync.lock.body(s.lockedBy ?? '', s.user?.username ?? '')}</p>}
+      {s.error && <p class="err" role="alert" style={{ marginTop: '8px' }}>{s.error}</p>}
       {s.folder && (
-        <div data-testid="sync-folder" style={{ marginTop: 12 }}>
+        <div data-testid="sync-folder" style={{ marginTop: '12px' }}>
           <p style={{ margin: 0 }}>{t.sync.folder}: <strong>{s.folder.path.split('/').join(' › ')}</strong></p>
-          <a class="btn sm" style={{ marginTop: 8, textDecoration: 'none' }} href={s.folder.webUrl} target="_blank" rel="noopener noreferrer">{t.sync.openFolder} ↗</a>
+          <a class="btn sm" style={{ marginTop: '8px', textDecoration: 'none' }} href={s.folder.webUrl} target="_blank" rel="noopener noreferrer">{t.sync.openFolder} ↗</a>
           <p class="hint">{t.sync.files}</p>
         </div>
       )}

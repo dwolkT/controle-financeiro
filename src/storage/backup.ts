@@ -3,7 +3,7 @@ import { SCHEMA_VERSION } from '../domain/types';
 import { nowIso } from '../domain/ids';
 import type { Meta, Repository, StoreName } from './repository';
 import { STORES } from './repository';
-import { assertFile, InvalidDataError } from './validate';
+import { assertFile, assertRecord, InvalidDataError } from './validate';
 
 // Backup completo: um envelope do schema por tipo (com exclusões lógicas), mais perfil e configurações.
 
@@ -37,7 +37,8 @@ export async function makeBackup(repo: Repository, appVersion: string): Promise<
     { ...env('plans'), plans },
   ];
   if (calendar) envelopes.push({ ...env('periods'), calendar });
-  const meta: Partial<Meta> = { profile, settings: await repo.getMeta('settings') };
+  const [household, others] = await Promise.all([repo.getMeta('household'), repo.getMeta('others')]);
+  const meta: Partial<Meta> = { profile, settings: await repo.getMeta('settings'), ...(household ? { household } : {}), ...(others?.length ? { others } : {}) };
   return { format: BACKUP_FORMAT, backup_version: 1, created_at: nowIso(), app_version: appVersion, envelopes, meta };
 }
 
@@ -52,6 +53,7 @@ export async function restoreBackup(repo: Repository, raw: unknown): Promise<{ r
   const b = raw as Backup;
   if (!b || b.format !== BACKUP_FORMAT || !Array.isArray(b.envelopes)) throw new InvalidDataError('Este arquivo não é um backup do Controle Financeiro.');
   b.envelopes.forEach(assertFile);
+  if (b.meta?.household) assertRecord('Household', b.meta.household, 'Casa');
   await repo.clearAll();
   let records = 0;
   for (const e of b.envelopes) {
@@ -64,5 +66,7 @@ export async function restoreBackup(repo: Repository, raw: unknown): Promise<{ r
   }
   if (b.meta?.profile) await repo.setMeta('profile', b.meta.profile);
   if (b.meta?.settings) await repo.setMeta('settings', b.meta.settings);
+  if (b.meta?.household) await repo.setMeta('household', b.meta.household);
+  if (b.meta?.others) await repo.setMeta('others', b.meta.others);
   return { records };
 }

@@ -97,7 +97,7 @@ function ImportPage({ onClose }: { onClose: () => void }) {
             <div><button type="button" class="btn primary" onClick={() => { onClose(); goTab('accounts'); }}>{t.imp.goAccounts}</button></div>
           </section>
         ) : (
-          <div class="stack" style={{ maxWidth: 760 }}>
+          <div class="stack" style={{ maxWidth: '760px' }}>
             <section class="card imp-form">
               <label class="field"><span>{t.imp.account}</span>
                 <select class="input" aria-label={t.imp.account} value={accountId} onChange={e => chooseAccount(accs.find(a => a.id === e.currentTarget.value))}>
@@ -131,7 +131,7 @@ function ImportPage({ onClose }: { onClose: () => void }) {
               </div>
               {reading && <p class="hint" role="status">{t.imp.reading}</p>}
               {files.length > 0 && (
-                <ul class="list" data-testid="import-files" style={{ marginTop: 8 }}>
+                <ul class="list" data-testid="import-files" style={{ marginTop: '8px' }}>
                   {files.map((f, i) => {
                     const n = hintsFor([f], today());
                     return (
@@ -143,7 +143,7 @@ function ImportPage({ onClose }: { onClose: () => void }) {
                   })}
                 </ul>
               )}
-              <label class="field" style={{ marginTop: 16 }}><span>{t.imp.paste}</span>
+              <label class="field" style={{ marginTop: '16px' }}><span>{t.imp.paste}</span>
                 <textarea class="input" rows={6} aria-label={t.imp.paste} placeholder={t.imp.pastePh} value={paste} onInput={e => setPaste(e.currentTarget.value)} />
               </label>
             </section>

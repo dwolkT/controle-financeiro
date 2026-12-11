@@ -152,7 +152,7 @@ export interface PlanItem {
 }
 export interface Plan extends Audit {
   id: Id; household_id: Id; name?: string; year: number; status: 'draft' | 'active' | 'archived';
-  basis?: Record<string, unknown>; participants: Share[]; items: PlanItem[];
+  basis?: { method?: 'history_average'; months?: number; from?: PeriodKey; to?: PeriodKey; adjustment_pct?: number }; participants: Share[]; items: PlanItem[];
 }
 
 export interface Calendar {

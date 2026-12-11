@@ -110,7 +110,7 @@ function YearCard({ year, b, from, onCreate }: { year: number; b?: Budget; from?
       <div><h3 style={{ margin: 0 }}>{t.plan.title(year)}</h3><p class="muted" style={{ margin: 'var(--s-1) 0 0' }}>{t.plan.none(year)}</p></div>
       {from && (
         <div class="row">
-          <label class="field" style={{ width: 120 }}><span>{t.plan.adjust}</span>
+          <label class="field" style={{ width: '120px' }}><span>{t.plan.adjust}</span>
             <input class="input num" inputMode="decimal" aria-label={`${t.plan.adjust} ${year}`} aria-invalid={!okPct} value={pct} onInput={e => setPct(e.currentTarget.value)} /></label>
           <button type="button" class="btn primary" style={{ alignSelf: 'flex-end' }} disabled={!okPct}
             onClick={() => onCreate(repeatBudget(from, year, p, nowIso()), undefined, t.plan.repeated(from.year, year))}>{t.plan.repeat(from.year)}</button>

@@ -7,6 +7,7 @@ import type { Repository, StoreName, SyncMeta } from '../storage/repository';
 import { STORES } from '../storage/repository';
 import { assertFile, InvalidDataError } from '../storage/validate';
 import { ConflictError, type Drive, type Stored } from './drive';
+import { renameUser } from '../domain/common';
 import { canonical, newer, sameRecs, ts, type Rec } from './merge';
 import { fileOf, PERIODS_FILE, specOf, TX_DIR, type FileSpec } from './files';
 
@@ -215,5 +216,9 @@ export async function adoptIdentity(repo: Repository, owner: Owner, now = nowIso
     const recs = (await repo.all(s)).filter(r => r.owner_user_id === old).map(r => ({ ...r, owner_user_id: owner.user_id, updated_at: t }));
     if (recs.length) await repo.put(s, recs as never[]);
   }
+  // a casa e os planos guardam o id da pessoa: acompanham a troca
+  const moved = renameUser(await repo.getMeta('household'), await repo.all('plans'), old, owner.user_id, t);
+  if (moved.household) await repo.setMeta('household', moved.household);
+  if (moved.plans.length) await repo.put('plans', moved.plans);
   return true;
 }

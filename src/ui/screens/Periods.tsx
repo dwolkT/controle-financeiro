@@ -86,7 +86,7 @@ export function Periods() {
             ))}
           </ul>
         )}
-        <form class="form" style={{ marginTop: 12 }} onSubmit={addOverride} noValidate>
+        <form class="form" style={{ marginTop: '12px' }} onSubmit={addOverride} noValidate>
           <label class="field"><span>{t.per.key}</span><input aria-label={t.per.key} class="input" type="month" value={key} onInput={e => pickKey(e.currentTarget.value)} /></label>
           <label class="field"><span>{t.per.label}</span><input aria-label={t.per.label} class="input" value={label} onInput={e => setLabel(e.currentTarget.value)} /></label>
           <label class="field"><span>{t.per.start}</span><input aria-label={t.per.start} class="input" type="date" value={start} onInput={e => { setStart(e.currentTarget.value); setOvErr(''); }} /></label>
@@ -100,7 +100,7 @@ export function Periods() {
         <div class="card-head"><h2 id="up-h">{t.per.list}</h2></div>
         <ul class="list">
           {upcoming.map(k => (
-            <li key={k}><span class="grow">{periodTitle(k)}{k === cur && <span class="tag" style={{ marginLeft: 8 }}>atual</span>}</span>
+            <li key={k}><span class="grow">{periodTitle(k)}{k === cur && <span class="tag" style={{ marginLeft: '8px' }}>atual</span>}</span>
               <span class="num muted">{range(k, cal)}</span></li>
           ))}
         </ul>

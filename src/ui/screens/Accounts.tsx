@@ -40,7 +40,7 @@ export function Accounts() {
           {sorted.map(a => (
             <li key={a.id}>
               <div class="grow">
-                <strong>{a.name}</strong>{a.active === false && <span class="tag" style={{ marginLeft: 8 }}>inativa</span>}
+                <strong>{a.name}</strong>{a.active === false && <span class="tag" style={{ marginLeft: '8px' }}>inativa</span>}
                 <div class="meta">
                   {[t.acc.types[a.type], a.institution, a.last4 && `final ${a.last4}`,
                     a.credit_card?.closing_day && `fecha dia ${a.credit_card.closing_day}`,
