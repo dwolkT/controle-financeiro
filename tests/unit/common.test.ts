@@ -5,15 +5,15 @@ import { DEFAULT_CALENDAR } from '../../src/domain/periods';
 import type { Category, Household, Plan, PlanItem, Transaction } from '../../src/domain/types';
 
 const NOW = '2026-12-11T12:00:00.000Z';
-const D = 'usr_diana0001', R = 'usr_renato001';
-const H: Household = { id: 'hh_casa00001', name: 'Casa', members: [{ user_id: D, display_name: 'Diana' }, { user_id: R, display_name: 'Renato' }] };
+const D = 'usr_ana0001', R = 'usr_bruno001';
+const H: Household = { id: 'hh_casa00001', name: 'Casa', members: [{ user_id: D, display_name: 'Ana' }, { user_id: R, display_name: 'Bruno' }] };
 const item = (p: Partial<PlanItem>): PlanItem => ({ id: `pit_${Math.random().toString(36).slice(2, 10)}`, label: 'X', monthly_minor: 0, ...p });
 const plan = (items: PlanItem[]): Plan => ({ id: 'plan_0000001', household_id: H.id, year: 2027, status: 'active', participants: evenShares([D, R]), items });
 let seq = 0;
 const tx = (p: Partial<Transaction>): Transaction => ({ id: `tx_${String(++seq).padStart(8, '0')}`, account_id: 'acc_x0000001', posted_date: '2026-10-10', description: 'X', amount_minor: -100, status: 'posted', category_id: 'cat_sys_casa', ...p });
 
 describe('acerto de Pix (6.7.5)', () => {
-  it('caso de ouro 11: IPTU 520 (Renato) e Escola 3.100 (Diana), 50/50 → Renato faz Pix de R$ 1.290,00 por mês (R$ 15.480,00 no ano)', () => {
+  it('caso de ouro 11: IPTU 520 (Bruno) e Escola 3.100 (Ana), 50/50 → Bruno faz Pix de R$ 1.290,00 por mês (R$ 15.480,00 no ano)', () => {
     const p = plan([item({ label: 'IPTU', monthly_minor: 52000, payer_user_id: R }), item({ label: 'Escola', monthly_minor: 310000, payer_user_id: D })]);
     const m = settleMonthly(p);
     expect(m.total).toBe(362000);
@@ -42,7 +42,7 @@ describe('acerto de Pix (6.7.5)', () => {
     expect(evenShares([D, R, X]).reduce((s, x) => s + x.share_pct, 0)).toBeCloseTo(100);
     const pix = settleMonthly(p).pix;
     expect(pix.map(x => x.to)).toEqual([D, D]);
-    expect(pix.reduce((s, x) => s + x.amount, 0)).toBe(199980);   // Diana: parte 33,34% = 1.000,20
+    expect(pix.reduce((s, x) => s + x.amount, 0)).toBe(199980);   // Ana: parte 33,34% = 1.000,20
   });
 });
 
@@ -77,14 +77,14 @@ describe('projeção do plano (6.7.3)', () => {
 
 describe('casa e mapeamento (6.9.4, 11.4)', () => {
   it('casa nova comigo e divisão padrão igual', () => {
-    const h = newHousehold({ user_id: D, display_name: 'Diana' }, NOW);
-    expect(h.members).toEqual([{ user_id: D, display_name: 'Diana', joined_at: NOW }]);
+    const h = newHousehold({ user_id: D, display_name: 'Ana' }, NOW);
+    expect(h.members).toEqual([{ user_id: D, display_name: 'Ana', joined_at: NOW }]);
     expect(defaultShares(H)).toEqual([{ user_id: D, share_pct: 50 }, { user_id: R, share_pct: 50 }]);
     expect(defaultShares({ ...H, members: [{ ...H.members[0], default_share_pct: 60 }, { ...H.members[1], default_share_pct: 40 }] })[0].share_pct).toBe(60);
   });
   it('trocar o id de uma pessoa (login ou ligar o arquivo) acompanha casa e planos', () => {
     const p = plan([item({ payer_user_id: 'usr_provis01', share_override: [{ user_id: 'usr_provis01', share_pct: 70 }, { user_id: D, share_pct: 30 }] })]);
-    const h: Household = { ...H, members: [H.members[0], { user_id: 'usr_provis01', display_name: 'Renato' }] };
+    const h: Household = { ...H, members: [H.members[0], { user_id: 'usr_provis01', display_name: 'Bruno' }] };
     const r = renameUser(h, [{ ...p, participants: evenShares([D, 'usr_provis01']) }], 'usr_provis01', R, NOW);
     expect(r.household!.members.map(m => m.user_id)).toEqual([D, R]);
     expect(r.plans[0].participants.map(s => s.user_id)).toEqual([D, R]);
@@ -108,7 +108,7 @@ describe('arquivo da casa (11.3, 6.9.3)', async () => {
   const txs = [tx({ subcategory_id: 'cat_sys_casa_iptu', amount_minor: -52000 }), tx({ category_id: 'cat_sys_lazer', amount_minor: -9999 }),
     tx({ category_id: 'cat_sys_lazer', amount_minor: -3000, shared: { is_shared: true, source: 'manual' } }),
     tx({ category_id: 'cat_sys_casa', amount_minor: -1, deleted_at: NOW }), tx({ category_id: 'cat_sys_casa', amount_minor: -2, excluded: true })];
-  const f = makeHouseholdFile({ owner: { user_id: R, display_name: 'Renato' }, household: H, transactions: txs, categories: DEFAULT_CATEGORIES, now: NOW, appVersion: '2.6.0' });
+  const f = makeHouseholdFile({ owner: { user_id: R, display_name: 'Bruno' }, household: H, transactions: txs, categories: DEFAULT_CATEGORIES, now: NOW, appVersion: '2.6.0' });
 
   it('leva só as despesas comuns, como household, e as categorias que elas usam', () => {
     const out = f.envelopes[0].transactions as Transaction[];
@@ -119,7 +119,7 @@ describe('arquivo da casa (11.3, 6.9.3)', async () => {
   });
   it('ida e volta valida pelo schema e mantém o dono', () => {
     const r = readHouseholdFile(JSON.parse(JSON.stringify(f)));
-    expect(r.owner).toEqual({ user_id: R, display_name: 'Renato' });
+    expect(r.owner).toEqual({ user_id: R, display_name: 'Bruno' });
     expect(r.transactions).toHaveLength(2);
     expect(r.household?.id).toBe(H.id);
   });

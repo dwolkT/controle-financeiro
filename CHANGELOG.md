@@ -11,7 +11,7 @@
   - Quem paga direto vem sugerido pelo histórico (quem mais pagou o item) e pode ser trocado.
   - Edição do valor por item (não muda com o reajuste geral), itens manuais (ex.: "Escola - reajuste"), divisão própria por item (ex.: financiamento 70/30) e "Recalcular médias".
   - Em novembro e dezembro, a aba abre no plano do ano seguinte.
-- **Acerto de Pix:** parte, quanto cada um paga direto e saldo; "Renato faz Pix de R$ X para Diana por mês (R$ Y no ano)". Itens sem quem paga ficam fora do acerto e são sinalizados.
+- **Acerto de Pix:** parte, quanto cada um paga direto e saldo; "Bruno faz Pix de R$ X para Ana por mês (R$ Y no ano)". Itens sem quem paga ficam fora do acerto e são sinalizados.
 - O login com a conta Microsoft leva junto a casa e os planos quando o id da pessoa muda.
 - O backup inclui a casa e os dados importados.
 - **Correção:** espaçamentos e larguras fixas em várias telas eram ignorados desde o Preact 11 (números sem "px").
@@ -127,7 +127,7 @@
   - 9 de unidade da sincronização (dois aparelhos com o OneDrive em memória);
   - e2e com 14 verificações, com o Graph simulado e dois navegadores, desktop e iPhone, incluindo sem internet;
   - `npm run e2e:sync`.
-- **Fica para a fase 5/6:** ler o que o Renato compartilhar (`Files.Read.All`), as cópias da casa e o padrão v1.2.
+- **Fica para a fase 5/6:** ler o que a outra pessoa compartilhar (`Files.Read.All`), as cópias da casa e o padrão v1.2.
 
 ## 2.0.0-fase1 (dezembro de 2026)
 

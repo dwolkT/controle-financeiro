@@ -172,11 +172,11 @@ try {
   await phone.page.getByRole('tab', { name: /Exportar/ }).click();
   await phone.page.getByTestId('sync-card').getByRole('button', { name: 'Sair' }).click();
   await phone.page.getByTestId('sync-card').getByRole('button', { name: 'Entrar com a conta Microsoft' }).waitFor();
-  await phone.page.evaluate(() => localStorage.setItem('cf.e2e.next', 'renato0001'));
+  await phone.page.evaluate(() => localStorage.setItem('cf.e2e.next', 'outra00001'));
   await phone.page.getByTestId('sync-card').getByRole('button', { name: 'Entrar com a conta Microsoft' }).click();
   const lock = phone.page.getByRole('alertdialog', { name: 'Este aparelho é de outra conta' });
   ok(await lock.waitFor({ timeout: 8000 }).then(() => true, () => false), 'outra conta no mesmo aparelho: aparece o aviso de trava');
-  ok((await lock.innerText()).includes('e2e0000001@teste') && (await lock.innerText()).includes('renato0001@teste'), 'aviso diz de quem são os dados e quem está entrando');
+  ok((await lock.innerText()).includes('e2e0000001@teste') && (await lock.innerText()).includes('outra00001@teste'), 'aviso diz de quem são os dados e quem está entrando');
   await phone.page.screenshot({ path: path.join(SHOTS, 'sync-390-trava.png') });
   await phone.page.waitForTimeout(3600);
   ok(files.size === before && JSON.stringify([...files]) === remoteBefore, 'trava: nada foi enviado');
@@ -185,7 +185,7 @@ try {
   await lock.waitFor({ state: 'hidden', timeout: 8000 });
   await waitSynced(phone.page);
   await phone.page.getByRole('tab', { name: /Painel/ }).click();
-  ok(driveOf('renato0001').has('categories.json') && ![...driveOf('renato0001').keys()].some(k => k.startsWith('transactions/')), 'nova conta: OneDrive dela recebe só o padrão, sem os lançamentos da outra pessoa');
+  ok(driveOf('outra00001').has('categories.json') && ![...driveOf('outra00001').keys()].some(k => k.startsWith('transactions/')), 'nova conta: OneDrive dela recebe só o padrão, sem os lançamentos da outra pessoa');
   ok(await phone.page.locator('[data-testid=tx-table] tbody tr', { hasText: 'Padaria' }).count() === 0, 'depois de limpar: os lançamentos da outra pessoa saíram do aparelho');
   ok(await phone.page.getByTestId('sync-status').getAttribute('class').then(c => c.includes('idle')), 'depois de limpar: a nova conta sincroniza normalmente');
 
